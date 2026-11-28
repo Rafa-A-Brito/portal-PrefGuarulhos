@@ -82,6 +82,36 @@
 .secundario { background: #fff; color: var(--navy); border: 1px solid #85818f; }
 .secundario:hover { border-color: var(--navy); }
 .primario:disabled { background: #e2e5ea; color: #4b455c; border-color: #85818f; cursor: not-allowed; }
+@media (min-width: 561px) {
+  .acaoEnvio .primario { min-width: 14rem; }
+  .pendente .primario { min-width: 18rem; }
+}
+
+/* Enviando: o botão permanece visível, desabilitado e com a mesma largura */
+.primario[data-enviando="true"]:disabled { background: var(--navy); border-color: var(--navy); color: #fff; cursor: progress; }
+.rotuloEnvio { display: grid; min-width: 0; }
+.rotuloEnvio > span { grid-area: 1 / 1; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.rotuloEnvio .reservaEnvio { visibility: hidden; }
+.rotuloEnvio svg, .espacoIcone { flex: none; width: 18px; height: 18px; }
+.spinner { box-sizing: border-box; flex: none; width: 18px; height: 18px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: girar .8s linear infinite; }
+@keyframes girar { to { transform: rotate(360deg); } }
+
+/* Notificação de sucesso (não modal) */
+.toast { --cor-toast: var(--fb-elogio); display: flex; align-items: flex-start; gap: 12px; box-sizing: border-box; width: min(100%, 360px); margin-top: calc(1.25rem + var(--toast-desvio, 0px)); padding: 14px 8px 14px 16px;
+  background: #fff; border: 1px solid var(--line); border-left: 4px solid var(--cor-toast); border-radius: 12px; color: var(--ink);
+  animation: toastEntrar .22s ease-out both; }
+.toast[data-demo="true"] { --cor-toast: var(--navy); }
+.toast[data-saindo="true"] { animation: toastSair .22s ease-in both; }
+.toast[data-modo="flutuante"] { position: fixed; z-index: 899; right: 92px; bottom: var(--toast-bottom, 24px);
+  width: 360px; margin: 0; box-shadow: 0 6px 20px rgba(43, 37, 92, .16); }
+.toastIcone { flex: none; margin-top: 2px; color: var(--cor-toast); }
+.toastTexto { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.toastTexto p { margin: 0; font-size: .875rem; line-height: 1.5; color: var(--ink-soft); }
+.toastTexto .toastTitulo { font-size: .9375rem; font-weight: 600; color: var(--ink); }
+.toastFechar { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -6px 0; padding: 0; border: 0; border-radius: 10px; background: transparent; color: var(--ink-soft); cursor: pointer; }
+.toastFechar:hover { background: var(--paper); color: var(--navy); }
+@keyframes toastEntrar { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes toastSair { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(8px); } }
 
 /* Mensagens de estado (sucesso, erro, atenção) */
 .status:focus, .decisao h3:focus { outline: 3px solid var(--navy); outline-offset: 4px; }
@@ -113,10 +143,15 @@
   .cartao { padding: 18px 14px; }
 }
 @media (forced-colors: active) {
+  .toast { border: 2px solid CanvasText; }
+  .toastFechar { border: 1px solid ButtonText; }
+  .primario[data-enviando="true"]:disabled { background: ButtonFace; color: GrayText; border-color: GrayText; }
   .opcoes label:has(input:checked) { outline: 2px solid Highlight; }
   .marca { border-color: CanvasText; }
   .opcoes input:checked ~ .marca { background: Highlight; border-color: Highlight; }
 }
 @media (prefers-reduced-motion: reduce) {
   .opcoes label, .barra > span { transition: none; }
+  .spinner { animation: none; }
+  .toast, .toast[data-saindo="true"] { animation: none; }
 }

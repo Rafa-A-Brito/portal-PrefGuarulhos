@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Navigate } from "react-router-dom";
-import { HandThumbUpIcon, LightBulbIcon, ExclamationTriangleIcon, ShieldCheckIcon, PaperAirplaneIcon } from "@heroicons/react/24/outline";
-import { CheckCircleIcon, ExclamationCircleIcon, ExclamationTriangleIcon as AtencaoIcon, ClockIcon } from "@heroicons/react/24/solid";
+import { HandThumbUpIcon, LightBulbIcon, ExclamationTriangleIcon, ShieldCheckIcon, PaperAirplaneIcon, XMarkIcon } from "@heroicons/react/24/outline";
+import { CheckCircleIcon, ExclamationCircleIcon, ExclamationTriangleIcon as AtencaoIcon, ClockIcon, InformationCircleIcon } from "@heroicons/react/24/solid";
 import { criarEnvioFeedback, enviarFeedback } from "../../services/feedbackPublicoApi";
 import { feedbackAtivo, TIPOS_FEEDBACK, prepararFeedback, contarComentario, envioExpirou } from "../../utils/feedbackPublico";
 import styles from "./Feedback.module.css";
@@ -19,6 +19,126 @@ function IconeStatus({ estado }) {
   const Icone = estado === "recebido" ? CheckCircleIcon : estado === "enviando" ? ClockIcon
     : ESTADOS_ERRO.includes(estado) ? ExclamationCircleIcon : ESTADOS_ATENCAO.includes(estado) ? AtencaoIcon : null;
   return Icone ? <Icone className={styles.iconeStatus} width={24} height={24} aria-hidden="true" /> : null;
+}
+
+function RotuloEnvio({ enviando, reenvio = false }) {
+  const texto = reenvio ? "Reenviar o mesmo feedback" : "Enviar feedback";
+  return <span className={styles.rotuloEnvio}>
+    <span className={styles.reservaEnvio} aria-hidden="true"><span className={styles.espacoIcone} />{texto}</span>
+    <span>{enviando ? <span className={styles.spinner} aria-hidden="true" /> : <PaperAirplaneIcon width={18} height={18} aria-hidden="true" />}
+      {enviando ? "Enviando..." : texto}</span>
+  </span>;
+}
+
+// Notificação de sucesso: não modal, sem foco automático e sem anúncio próprio (a região role=status do formulário já anuncia).
+const DURACAO_TOAST = 6000, SAIDA_TOAST = 220;
+function NotificacaoSucesso({ demonstracao, aoFechar }) {
+  const [saindo, setSaindo] = useState(false);
+  const raiz = useRef(null), timer = useRef(null), saida = useRef(null), restante = useRef(DURACAO_TOAST), inicio = useRef(0);
+  const sobre = useRef(false), foco = useRef(false), fechando = useRef(false), aoFecharRef = useRef(aoFechar);
+  useEffect(() => { aoFecharRef.current = aoFechar; });
+  const fechar = useCallback(() => {
+    if (fechando.current) return;
+    fechando.current = true; clearTimeout(timer.current); timer.current = null;
+    const concluir = () => {
+      saida.current = null;
+      aoFecharRef.current(Boolean(raiz.current?.contains(document.activeElement)));
+    };
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) { concluir(); return; }
+    setSaindo(true);
+    saida.current = setTimeout(concluir, SAIDA_TOAST);
+  }, []);
+  const retomar = useCallback(() => {
+    if (timer.current !== null || fechando.current) return;
+    inicio.current = performance.now(); timer.current = setTimeout(fechar, Math.max(restante.current, 0));
+  }, [fechar]);
+  const pausar = useCallback(() => {
+    if (timer.current === null) return;
+    restante.current = Math.max(0, restante.current - (performance.now() - inicio.current)); clearTimeout(timer.current); timer.current = null;
+  }, []);
+  const avaliar = () => (sobre.current || foco.current ? pausar() : retomar());
+  useEffect(() => {
+    retomar();
+    return () => { clearTimeout(timer.current); clearTimeout(saida.current); timer.current = null; saida.current = null; };
+  }, [retomar]);
+  useLayoutEffect(() => {
+    const elemento = raiz.current, form = elemento.closest("form"), pagina = elemento.closest(".contato-pagina");
+    let frame;
+    const cruza = (a, b) => b.width > 0 && b.height > 0 && a.left < b.right + 12 && a.right > b.left - 12 && a.top < b.bottom + 12 && a.bottom > b.top - 12;
+    const atualizar = () => {
+      const caixa = form.getBoundingClientRect(), largura = Math.min(360, caixa.width);
+      const altura = elemento.offsetHeight, viewport = window.visualViewport;
+      const limite = document.documentElement.clientWidth || window.innerWidth;
+      const topo = Math.max(caixa.top + 16, (document.querySelector(".navbar")?.getBoundingClientRect().bottom ?? 0) + 16);
+      // A faixa lateral termina junto ao formulário, sem avançar sobre os canais abaixo.
+      const fim = Math.min(caixa.bottom - 16, Math.min(window.innerHeight, viewport ? viewport.height + viewport.offsetTop : window.innerHeight) - 24);
+      const candidato = { left: limite - 92 - largura, right: limite - 92, top: fim - altura, bottom: fim };
+      const focoAtual = document.activeElement;
+      const obstaculos = [pagina?.querySelector(".contato-fab"), pagina?.querySelector(".contato-pop"),
+        focoAtual && !elemento.contains(focoAtual) ? focoAtual.closest("label") ?? focoAtual : null].filter(Boolean);
+      const livre = largura === 360 && altura > 0 && candidato.left >= caixa.right + 16 && candidato.top >= topo &&
+        !obstaculos.some(e => cruza(candidato, e.getBoundingClientRect()));
+      elemento.dataset.modo = livre ? "flutuante" : "inline";
+      elemento.style.setProperty("--toast-bottom", `${window.innerHeight - fim}px`);
+      // No fluxo, reserva espaço se uma superfície institucional cobrir esta linha.
+      // Desconta a reserva anterior para não acumular deslocamento a cada medição.
+      const reserva = parseFloat(elemento.style.getPropertyValue("--toast-desvio")) || 0;
+      const atual = elemento.getBoundingClientRect();
+      const linha = { left: atual.left, right: atual.right, top: atual.top - reserva, bottom: atual.bottom - reserva };
+      let desvio = 0;
+      if (!livre) {
+        for (const r of [pagina?.querySelector(".contato-fab"), pagina?.querySelector(".contato-pop")].filter(Boolean)
+          .map(e => e.getBoundingClientRect()).sort((a, b) => a.top - b.top)) {
+          if (cruza(linha, r)) {
+            const passo = r.bottom + 16 - linha.top;
+            desvio += passo; linha.top += passo; linha.bottom += passo;
+          }
+        }
+      }
+      elemento.style.setProperty("--toast-desvio", `${desvio}px`);
+    };
+    const agendar = () => { cancelAnimationFrame(frame); frame = requestAnimationFrame(atualizar); };
+    atualizar();
+    window.addEventListener("scroll", agendar, true); window.addEventListener("resize", agendar);
+    window.visualViewport?.addEventListener("resize", agendar);
+    window.visualViewport?.addEventListener("scroll", agendar);
+    document.addEventListener("focusin", agendar);
+    const tamanho = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(agendar);
+    tamanho?.observe(form); tamanho?.observe(elemento);
+    // Apenas filhos diretos da página (painel) e posição do FAB; não observa o corpo inteiro.
+    let painelAtual;
+    const observarPainel = () => {
+      const atual = pagina?.querySelector(".contato-pop");
+      if (atual && atual !== painelAtual) painel.observe(atual, { attributes: true, attributeFilter: ["style"] });
+      painelAtual = atual;
+      agendar();
+    };
+    const painel = new MutationObserver(observarPainel);
+    if (pagina) painel.observe(pagina, { childList: true });
+    const fab = pagina?.querySelector(".contato-fab");
+    if (fab) painel.observe(fab, { attributes: true, attributeFilter: ["style", "aria-expanded"] });
+    observarPainel();
+    return () => {
+      cancelAnimationFrame(frame); tamanho?.disconnect(); painel.disconnect();
+      window.removeEventListener("scroll", agendar, true); window.removeEventListener("resize", agendar);
+      window.visualViewport?.removeEventListener("resize", agendar); window.visualViewport?.removeEventListener("scroll", agendar);
+      document.removeEventListener("focusin", agendar);
+    };
+  }, []);
+  const Icone = demonstracao ? InformationCircleIcon : CheckCircleIcon;
+  return <div ref={raiz} className={styles.toast} data-saindo={saindo ? "true" : undefined} data-demo={demonstracao ? "true" : undefined}
+    role="group" aria-label={demonstracao ? "Notificação de demonstração" : "Notificação de envio"}
+    onMouseEnter={() => { sobre.current = true; avaliar(); }} onMouseLeave={() => { sobre.current = false; avaliar(); }}
+    onFocus={() => { foco.current = true; avaliar(); }}
+    onBlur={e => { foco.current = Boolean(raiz.current?.contains(e.relatedTarget)); avaliar(); }}
+    onKeyDown={e => { if (e.key === "Escape") { e.stopPropagation(); fechar(); } }}>
+    <Icone className={styles.toastIcone} width={26} height={26} aria-hidden="true" />
+    <div className={styles.toastTexto}>
+      <p className={styles.toastTitulo}>{demonstracao ? "Demonstração concluída" : "Feedback enviado com sucesso!"}</p>
+      <p>{demonstracao ? "Dados demonstrativos, apenas em memória; não houve gravação persistente." : "Agradecemos sua contribuição para melhorar o portal."}</p>
+    </div>
+    <button type="button" className={styles.toastFechar} aria-label="Fechar notificação" onClick={fechar}><XMarkIcon width={20} height={20} aria-hidden="true" /></button>
+  </div>;
 }
 
 function falhaPublica(error) {
@@ -46,6 +166,8 @@ export function FormularioFeedback() {
   const [resultado, setResultado] = useState({ estado: "pronto", texto: "" });
   const [confirmarEdicao, setConfirmarEdicao] = useState(false), [avisoMudou, setAvisoMudou] = useState(false);
   const [esperarAte, setEsperarAte] = useState(0), [agora, setAgora] = useState(Date.now);
+  const [toast, setToast] = useState(null);
+  const sequenciaToast = useRef(0);
   const ocupado = useRef(false), requisicao = useRef(null), montado = useRef(false);
   const tipoRef = useRef(null), mensagemRef = useRef(null), statusRef = useRef(null), decisaoRef = useRef(null);
   useEffect(() => {
@@ -63,6 +185,7 @@ export function FormularioFeedback() {
   useEffect(() => { if (confirmarEdicao) decisaoRef.current?.focus(); }, [confirmarEdicao]);
 
   const enviando = resultado.estado === "enviando";
+  const reenviando = enviando && resultado.origem === "reenvio";
   const expirado = pendente && !enviando && (resultado.estado === "expirado" || envioExpirou(pendente, agora));
   const restante = Math.max(0, Math.ceil((esperarAte - agora) / 1000));
   const podeReenviar = pendente && !expirado && ["incerto", "limite", "servico"].includes(resultado.estado);
@@ -70,12 +193,13 @@ export function FormularioFeedback() {
   const nivelContador = contador > 2000 ? "excedido" : contador >= 1800 ? "alto" : "normal";
   const textoStatus = expirado ? falhaPublica({ codigo: "ENVIO_EXPIRADO" }).texto : resultado.texto;
 
-  async function transmitir(envio) {
+  async function transmitir(envio, origem = "envio") {
     if (ocupado.current || Date.now() < esperarAte || !feedbackAtivo()) return;
     if (envioExpirou(envio)) { setResultado(falhaPublica({ codigo: "ENVIO_EXPIRADO" })); return; }
     ocupado.current = true;
     const controller = new AbortController(); requisicao.current = controller;
-    setResultado({ estado: "enviando", texto: "Enviando feedback…" });
+    setToast(null);
+    setResultado({ estado: "enviando", texto: "Enviando feedback…", origem });
     try {
       const r = await enviarFeedback(envio, { signal: controller.signal });
       if (!montado.current || requisicao.current !== controller) return;
@@ -83,6 +207,7 @@ export function FormularioFeedback() {
       setResultado({ estado: "recebido", texto: r.demonstracao
         ? "Demonstração: feedback recebido apenas em memória. São dados demonstrativos, descartados ao reiniciar; não houve gravação persistente no banco."
         : "Feedback recebido. Obrigado por ajudar a melhorar o portal." });
+      setToast({ chave: ++sequenciaToast.current, demonstracao: Boolean(r.demonstracao) });
     } catch (error) {
       if (!montado.current || requisicao.current !== controller) return;
       const agora = Date.now(); setAgora(agora);
@@ -96,6 +221,7 @@ export function FormularioFeedback() {
   function submeter(event) {
     event.preventDefault();
     if (ocupado.current || pendente || avisoMudou || Date.now() < esperarAte || !feedbackAtivo()) return;
+    setToast(null);
     const validacao = prepararFeedback(tipo, mensagem); setErros(validacao.erros);
     if (Object.keys(validacao.erros).length) {
       setResultado({ estado: "validacao", texto: "Revise os campos indicados antes de enviar." });
@@ -108,6 +234,10 @@ export function FormularioFeedback() {
     } catch {
       setResultado({ estado: "rejeitado", texto: "Não foi possível preparar um envio seguro. Use um navegador atualizado e tente novamente." });
     }
+  }
+  function fecharToast(devolverFoco) {
+    setToast(null);
+    if (devolverFoco) statusRef.current?.focus({ preventScroll: true });
   }
   function voltarAEditar() {
     if (ocupado.current) return;
@@ -162,16 +292,19 @@ export function FormularioFeedback() {
         <p className={styles.versao}>Versão do aviso: feedback-v1.</p>
       </aside>
       {avisoMudou && <p className={`${styles.erro} ${styles.bloqueio}`}>Novos envios estão bloqueados nesta página até que o aviso atualizado esteja disponível. Seu comentário permanece somente nesta aba.</p>}
-      {!pendente && <div className={styles.acaoEnvio}><button className={styles.primario} type="submit" disabled={enviando || avisoMudou || restante > 0}>
-        <PaperAirplaneIcon width={18} height={18} aria-hidden="true" />Enviar feedback</button></div>}
+      {(!pendente || (enviando && !reenviando)) && <div className={styles.acaoEnvio}><button className={styles.primario} type="submit"
+        data-enviando={enviando ? "true" : undefined} disabled={enviando || avisoMudou || restante > 0}>
+        <RotuloEnvio enviando={enviando} /></button></div>}
       <div className={styles.status} data-estado={expirado ? "expirado" : resultado.estado} role="status" aria-live="polite" aria-atomic="true" tabIndex={-1} ref={statusRef}>
         {textoStatus && <IconeStatus estado={expirado ? "expirado" : resultado.estado} />}{textoStatus}
       </div>
+      {toast && <NotificacaoSucesso key={toast.chave} demonstracao={toast.demonstracao} aoFechar={fecharToast} />}
       {restante > 0 && <p className={styles.ajuda}>Aguarde pelo menos {restante} segundos antes de outra tentativa. A disponibilidade não é garantida.</p>}
       {pendente && <div className={styles.pendente}>
         <p>O comentário e a chave deste envio ficam apenas na memória desta página. Ao sair, fechar ou recarregar, você perde a possibilidade de repetir este envio com a mesma chave.</p>
+        {(podeReenviar || reenviando) && <button type="button" className={styles.primario} data-enviando={reenviando ? "true" : undefined}
+          disabled={enviando || restante > 0} onClick={() => void transmitir(pendente, "reenvio")}><RotuloEnvio enviando={reenviando} reenvio /></button>}
         {enviando ? <p>Aguarde a confirmação. Interromper a conexão não desfaz um possível recebimento.</p> : <>
-          {podeReenviar && <button type="button" className={styles.primario} disabled={restante > 0} onClick={() => void transmitir(pendente)}>Reenviar o mesmo feedback</button>}
           <button type="button" className={styles.secundario} onClick={() => setConfirmarEdicao(true)}>
             {expirado ? "Preparar uma nova submissão" : "Editar ou abandonar esta tentativa"}
           </button>
