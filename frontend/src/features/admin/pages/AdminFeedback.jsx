@@ -170,6 +170,7 @@ export default function AdminFeedback() {
   const [selecionado, setSelecionado] = useState(null),
     [agora, setAgora] = useState(Date.now);
   const filtroRef = useRef(null);
+  const listaRef = useRef(null);
   useEffect(() => {
     const c = new AbortController(),
       { inicio, fim, tipo } = consulta.filtros;
@@ -281,6 +282,10 @@ export default function AdminFeedback() {
     setSelecionado(null);
     setConsulta({ filtros: filtrosFeedback(inicial), pagina: 1, revisao: 0 });
   }
+  function paginar(pagina) {
+    listaRef.current?.focus();
+    setConsulta((q) => ({ ...q, pagina }));
+  }
   return (
     <div className={styles.pagina}>
       <header className="admin-page-head">
@@ -347,7 +352,15 @@ export default function AdminFeedback() {
             )
           )}
           <section aria-labelledby="feedback-lista" className={styles.painel}>
-            <h2 id="feedback-lista">Contribuições</h2>
+            <h2 id="feedback-lista" ref={listaRef} tabIndex={-1}>
+              Contribuições
+            </h2>
+            <p role="status" aria-atomic="true" className={styles.anuncio}>
+              {l?.disponivel &&
+                (l.itens.length === 0
+                  ? "Lista atualizada: nenhum resultado nesta página."
+                  : `Lista atualizada: ${quantidadeFeedback(String(l.paginacao.total))} contribuições; página atual: ${l.paginacao.pagina}, de ${quantidadeFeedback(String(l.paginacao.totalPaginas))}.`)}
+            </p>
             {carregandoLista ? (
               <p role="status" className={styles.estado}>
                 Carregando lista…
@@ -420,9 +433,7 @@ export default function AdminFeedback() {
                       <button
                         className="btn-outline"
                         disabled={consulta.pagina === 1}
-                        onClick={() =>
-                          setConsulta((q) => ({ ...q, pagina: q.pagina - 1 }))
-                        }
+                        onClick={() => paginar(consulta.pagina - 1)}
                       >
                         Anterior
                       </button>
@@ -438,9 +449,7 @@ export default function AdminFeedback() {
                           consulta.pagina >= l.paginacao.totalPaginas ||
                           consulta.pagina >= 10000
                         }
-                        onClick={() =>
-                          setConsulta((q) => ({ ...q, pagina: q.pagina + 1 }))
-                        }
+                        onClick={() => paginar(consulta.pagina + 1)}
                       >
                         Próxima
                       </button>

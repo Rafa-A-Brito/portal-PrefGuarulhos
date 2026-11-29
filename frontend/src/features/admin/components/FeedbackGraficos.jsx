@@ -56,6 +56,7 @@ export default function FeedbackGraficos({
       <ResponsiveContainer width="100%" height="100%">
         {temporal ? (
           <AreaChart
+            aria-label="Gráfico de evolução temporal"
             data={pontos}
             margin={{ top: 8, right: 22, left: 0, bottom: 4 }}
             accessibilityLayer
@@ -90,6 +91,7 @@ export default function FeedbackGraficos({
           </AreaChart>
         ) : compacto ? (
           <BarChart
+            aria-label="Gráfico de distribuição por tipo"
             data={pontos}
             layout="vertical"
             margin={{ top: 4, right: 16, left: 0, bottom: 0 }}
@@ -124,6 +126,7 @@ export default function FeedbackGraficos({
           </BarChart>
         ) : (
           <BarChart
+            aria-label="Gráfico de distribuição por tipo"
             data={pontos}
             margin={{ top: 12, right: 12, left: 0, bottom: 4 }}
             accessibilityLayer

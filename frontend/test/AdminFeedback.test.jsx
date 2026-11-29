@@ -60,6 +60,33 @@ it("paginação não repete resumo; filtros voltam à página 1 e atualizam ambo
   expect(spy.mock.calls.at(-1)[0].params).toMatchObject({ tipo: "PROBLEMA", granularidade: "dia" });
   await user.click(screen.getByRole("button", { name: "Limpar filtros" })); await waitFor(() => expect(spy.mock.calls.at(-1)[0].params.tipo).toBeUndefined());
 });
+it("paginação por teclado mantém orientação durante a consulta e anuncia a página concluída", async () => {
+  let concluir;
+  adapter(c => c.url === "/admin/feedback"
+    ? Number(c.params.pagina) === 2
+      ? new Promise(resolve => { concluir = () => resolve(resposta(c, listaFeedback(c.params, 21))); })
+      : Promise.resolve(resposta(c, listaFeedback(c.params, 21)))
+    : padrao(c));
+  const user = userEvent.setup(); montar();
+  await screen.findByText(/Página 1 de 2/);
+  const anuncio = screen.getByText(/Lista atualizada: 21 contribuições/);
+  expect(anuncio.getAttribute("role")).toBe("status");
+  expect(anuncio.getAttribute("aria-atomic")).toBe("true");
+  screen.getByRole("button", { name: "Próxima" }).focus();
+  await user.keyboard("{Enter}");
+  await screen.findByText("Carregando lista…");
+  expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Contribuições" }));
+  expect(anuncio.textContent).toBe("");
+  await act(async () => concluir());
+  await screen.findByText(/Página 2 de 2/);
+  expect(anuncio.textContent).toContain("página atual: 2, de 2");
+  expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Contribuições" }));
+  await user.tab();
+  expect(document.activeElement).toBe(screen.getByRole("region", { name: "Lista de feedbacks" }));
+  await user.click(screen.getByRole("button", { name: "Anterior" }));
+  await screen.findByText(/Página 1 de 2/);
+  expect(anuncio.textContent).toContain("página atual: 1, de 2");
+});
 it.each([401, 403, 503, 429, 400])("trata %s sem fabricar total nem ecoar corpo", async status => {
   adapter(c => falha(c, status)); montar(); await screen.findAllByRole("alert");
   expect(screen.queryByRole("region", { name: "Feedbacks retidos no período" })).toBeNull(); expect(screen.queryByText(/SEGREDO_NAO_EXIBIR/)).toBeNull();
