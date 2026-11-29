@@ -298,6 +298,7 @@ export default function AdminFeedback() {
         aplicar={aplicar}
         limpar={limpar}
         atualizar={atualizar}
+        exibirGranularidade={false}
       />
       <p className={styles.recorte}>
         Recorte aplicado: {dataBr(consulta.filtros.inicio)} a{" "}
@@ -337,7 +338,7 @@ export default function AdminFeedback() {
             r?.disponivel && (
               <>
                 <div className={styles.painel}>
-                  <FeedbackDashboard dados={r} />
+                  <FeedbackDashboard dados={r} exibirGraficos={false} />
                   <p className={styles.nota}>
                     Resumo consultado em {dataHoraFeedback(r.meta.geradoEm)}.
                   </p>

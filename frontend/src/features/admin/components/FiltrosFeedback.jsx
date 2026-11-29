@@ -12,6 +12,7 @@ export default function FiltrosFeedback({
   limpar,
   atualizar,
   nome = "Filtros de feedback",
+  exibirGranularidade = true,
 }) {
   const id = useId(),
     ajuda = `${id}-ajuda`,
@@ -23,7 +24,9 @@ export default function FiltrosFeedback({
       onSubmit={aplicar}
       noValidate
     >
-      <div className={styles.blocos}>
+      <div
+        className={`${styles.blocos} ${!exibirGranularidade ? styles.semGranularidade : ""}`}
+      >
         <fieldset className={styles.bloco}>
           <legend>Período</legend>
           <div className={styles.grade}>
@@ -52,8 +55,10 @@ export default function FiltrosFeedback({
           </div>
         </fieldset>
         <fieldset className={styles.bloco}>
-          <legend>Tipo e agrupamento</legend>
-          <div className={styles.grade}>
+          <legend>{exibirGranularidade ? "Tipo e agrupamento" : "Tipo"}</legend>
+          <div
+            className={`${styles.grade} ${!exibirGranularidade ? styles.gradeTipo : ""}`}
+          >
             <label>
               Tipo de feedback
               <select
@@ -70,18 +75,20 @@ export default function FiltrosFeedback({
                 ))}
               </select>
             </label>
-            <label>
-              Granularidade
-              <select
-                value={form.granularidade}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, granularidade: e.target.value }))
-                }
-              >
-                <option value="dia">Diária</option>
-                <option value="mes">Mensal</option>
-              </select>
-            </label>
+            {exibirGranularidade && (
+              <label>
+                Granularidade
+                <select
+                  value={form.granularidade}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, granularidade: e.target.value }))
+                  }
+                >
+                  <option value="dia">Diária</option>
+                  <option value="mes">Mensal</option>
+                </select>
+              </label>
+            )}
           </div>
         </fieldset>
       </div>

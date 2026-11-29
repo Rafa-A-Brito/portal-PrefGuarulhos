@@ -297,6 +297,9 @@
   padding: 0;
   min-width: 0;
 }
+.semGranularidade {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+}
 .bloco legend {
   padding: 0;
   margin-bottom: 0.6rem;
@@ -316,6 +319,9 @@
   flex-direction: column;
   gap: 0.4rem;
   min-width: 0;
+}
+.gradeTipo {
+  grid-template-columns: minmax(0, 1fr);
 }
 .pagina .filtros .grade input,
 .pagina .filtros .grade select {

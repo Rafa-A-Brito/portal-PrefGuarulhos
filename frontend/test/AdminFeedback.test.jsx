@@ -36,6 +36,15 @@ it("duas consultas independentes, datas BR e detalhes somente sob demanda com te
   const spy = api.defaults.adapter, user = userEvent.setup(); montar();
   await screen.findByRole("region", { name: "Feedbacks retidos no período" });
   expect(spy).toHaveBeenCalledTimes(2); expect(screen.getByLabelText("Data inicial").value).toMatch(/^\d{2}\/\d{2}\/\d{4}$/);
+  const resumo = screen.getByRole("region", { name: "Feedbacks retidos no período" });
+  expect([...resumo.querySelectorAll("dt")].map(e => e.textContent)).toEqual(["Total", "Elogios", "Sugestões", "Problemas de uso"]);
+  expect([...resumo.querySelectorAll("dd")].map(e => e.textContent)).toEqual(["3", "3", "0", "0"]);
+  expect(within(resumo).queryByRole("table")).toBeNull();
+  expect(screen.queryByRole("region", { name: "Distribuição por tipo" })).toBeNull();
+  expect(screen.queryByRole("region", { name: "Evolução temporal" })).toBeNull();
+  expect(screen.queryByText("Gráfico carregado")).toBeNull();
+  expect(screen.queryByLabelText("Granularidade")).toBeNull();
+  expect(resumo.parentElement.nextElementSibling).toBe(screen.getByRole("region", { name: "Contribuições" }));
   const botao = screen.getAllByRole("button", { name: /Detalhes de Elogio/ })[0]; await user.click(botao);
   const modal = screen.getByRole("dialog"); await within(modal).findByText(/<img src=x/);
   expect(modal.querySelector("img,a,script")).toBeNull(); expect(spy).toHaveBeenCalledTimes(3);
@@ -46,9 +55,9 @@ it("paginação não repete resumo; filtros voltam à página 1 e atualizam ambo
   const user = userEvent.setup(), spy = adapter(c => c.url === "/admin/feedback" ? Promise.resolve(resposta(c, listaFeedback(c.params, 21))) : padrao(c)); montar();
   await screen.findByText(/Página 1 de 2/); await user.click(screen.getByRole("button", { name: "Próxima" })); await screen.findByText(/Página 2 de 2/);
   expect(spy.mock.calls.filter(([c]) => c.url.endsWith("resumo"))).toHaveLength(1);
-  await user.selectOptions(screen.getByLabelText("Tipo de feedback"), "PROBLEMA"); await user.selectOptions(screen.getByLabelText("Granularidade"), "mes");
+  await user.selectOptions(screen.getByLabelText("Tipo de feedback"), "PROBLEMA");
   await user.click(screen.getByRole("button", { name: "Aplicar filtros" })); await screen.findByText(/Página 1 de 2/);
-  expect(spy.mock.calls.at(-1)[0].params).toMatchObject({ tipo: "PROBLEMA", granularidade: "mes" });
+  expect(spy.mock.calls.at(-1)[0].params).toMatchObject({ tipo: "PROBLEMA", granularidade: "dia" });
   await user.click(screen.getByRole("button", { name: "Limpar filtros" })); await waitFor(() => expect(spy.mock.calls.at(-1)[0].params.tipo).toBeUndefined());
 });
 it.each([401, 403, 503, 429, 400])("trata %s sem fabricar total nem ecoar corpo", async status => {
@@ -131,10 +140,13 @@ it("filtros inválidos não consultam a API e focalizam data", async () => {
   fireEvent.change(screen.getByLabelText("Data inicial"), { target: { value: "31/02/2026" } }); fireEvent.submit(screen.getByRole("form"));
   expect(screen.getByRole("alert").textContent).toContain("data válida"); expect(spy).toHaveBeenCalledTimes(2); expect(document.activeElement).toBe(screen.getByLabelText("Data inicial"));
 });
-it("BigInt usa tabela exata, demo explícita e divergência não é corrigida artificialmente", async () => {
+it("BigInt mantém indicadores exatos, demo explícita e divergência não é corrigida artificialmente", async () => {
   adapter(c => Promise.resolve(resposta(c, c.url.endsWith("resumo") ? resumoFeedback(c.params, "9007199254740993", { demonstracao: true }) : listaFeedback(c.params)))); montar();
   await screen.findByText(/Demonstração: dados fictícios/); await screen.findAllByText("9.007.199.254.740.993");
   expect(screen.queryByText("Gráfico carregado")).toBeNull(); expect(screen.getByText(/Dados desatualizados/)).toBeDefined();
+  const resumo = screen.getByRole("region", { name: "Feedbacks retidos no período" });
+  expect(within(resumo).getByText("Total", { selector: "dt" }).nextElementSibling.textContent).toBe("9.007.199.254.740.993");
+  expect(within(resumo).queryByRole("table")).toBeNull();
 });
 it.each(["ADMIN", "EDITOR", null])("rota e menu exigem ADMIN: %s", async role => {
   if (role) sessionStorage.setItem(CHAVE_SESSAO_MOCK, JSON.stringify({ token: "f4-test-token", refreshToken: "f4-refresh", sessionId: "f4-session", sessionExpiresAt: new Date(Date.now() + 3600000).toISOString(), user: { id: idFeedback(1), name: "Pessoa sintética", email: "f4@example.test", role } }));
@@ -149,18 +161,20 @@ it.each(["ADMIN", "EDITOR", null])("rota e menu exigem ADMIN: %s", async role =>
 });
 
 // Cobertura de filtros detalhados transferida da visão geral compacta.
-it("aplica período/tipo/mês, atualiza filtros aplicados e limpa para os 30 dias iniciais", async () => {
+it("aplica período/tipo com granularidade interna diária, atualiza indicadores e limpa para os 30 dias iniciais", async () => {
   vi.setSystemTime(new Date("2026-11-26T15:02:00Z"));
   const user = userEvent.setup(), spy = api.defaults.adapter; montar(); await screen.findByRole("region", { name: "Feedbacks retidos no período" });
   fireEvent.change(screen.getByLabelText("Data inicial"), { target: { value: "01/11/2026" } });
   await user.selectOptions(screen.getByLabelText("Tipo de feedback"), "PROBLEMA");
-  await user.selectOptions(screen.getByLabelText("Granularidade"), "mes");
-  await user.click(screen.getByRole("button", { name: "Aplicar filtros" })); await screen.findByRole("row", { name: "Problema 3" });
-  expect(spy.mock.calls.at(-1)[0].params).toEqual({ inicio: "2026-11-01", fim: "2026-11-26", tipo: "PROBLEMA", granularidade: "mes" });
+  await user.click(screen.getByRole("button", { name: "Aplicar filtros" })); await screen.findByRole("region", { name: "Feedbacks retidos no período" });
+  expect([...screen.getByRole("region", { name: "Feedbacks retidos no período" }).querySelectorAll("dd")].map(e => e.textContent)).toEqual(["3", "0", "0", "3"]);
+  expect(spy.mock.calls.at(-1)[0].params).toEqual({ inicio: "2026-11-01", fim: "2026-11-26", tipo: "PROBLEMA", granularidade: "dia" });
   await user.selectOptions(screen.getByLabelText("Tipo de feedback"), "ELOGIO");
-  await user.click(screen.getByRole("button", { name: "Atualizar dados" })); await screen.findByRole("row", { name: "Problema 3" });
+  await user.click(screen.getByRole("button", { name: "Atualizar dados" })); await screen.findByRole("region", { name: "Feedbacks retidos no período" });
+  expect(screen.getByText("Problemas de uso", { selector: "dt" }).nextElementSibling.textContent).toBe("3");
   expect(spy.mock.calls.at(-1)[0].params.tipo).toBe("PROBLEMA");
-  await user.click(screen.getByRole("button", { name: "Limpar filtros" })); await screen.findByRole("row", { name: "Elogio 3" });
+  await user.click(screen.getByRole("button", { name: "Limpar filtros" })); await screen.findByRole("region", { name: "Feedbacks retidos no período" });
+  expect([...screen.getByRole("region", { name: "Feedbacks retidos no período" }).querySelectorAll("dd")].map(e => e.textContent)).toEqual(["3", "3", "0", "0"]);
   expect(spy.mock.calls.at(-1)[0].params).toEqual({ inicio: "2026-10-28", fim: "2026-11-26", granularidade: "dia" });
 });
 it.each([["31/02/2026", "26/11/2026"], ["01/01/2025", "26/11/2026"], ["26/11/2026", "27/11/2026"]])("rejeita período %s–%s, associa erro acessível e foca campo sem consultar", async (inicio, fim) => {

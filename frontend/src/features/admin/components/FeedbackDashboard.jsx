@@ -84,7 +84,11 @@ function Serie({ titulo, itens, temporal = false, vazio, compacto }) {
     </section>
   );
 }
-export default function FeedbackDashboard({ dados, compacto = false }) {
+export default function FeedbackDashboard({
+  dados,
+  compacto = false,
+  exibirGraficos = true,
+}) {
   const Titulo = compacto ? "h3" : "h2";
   const porTipo = dados.porTipo.map((t) => ({
     ...t,
@@ -130,28 +134,34 @@ export default function FeedbackDashboard({ dados, compacto = false }) {
           registros já expirados não entram nos totais.
         </p>
       )}
-      <div className={compacto ? styles.graficosCompactos : styles.graficos}>
-        <Serie
-          titulo="Distribuição por tipo"
-          itens={porTipo}
-          vazio={dados.total === "0"}
-          compacto={compacto}
-        />
-        <Serie
-          titulo="Evolução temporal"
-          temporal
-          itens={dados.serie.map((p) => ({
-            ...p,
-            rotulo: `${dataBr(p.periodo)}${p.parcial ? " (parcial)" : ""}`,
-          }))}
-          vazio={dados.total === "0"}
-          compacto={compacto}
-        />
-      </div>
-      <p className={styles.nota}>
-        Períodos parciais seguem a indicação do servidor: dia atual, limites do
-        recorte ou da retenção.
-      </p>
+      {exibirGraficos && (
+        <>
+          <div
+            className={compacto ? styles.graficosCompactos : styles.graficos}
+          >
+            <Serie
+              titulo="Distribuição por tipo"
+              itens={porTipo}
+              vazio={dados.total === "0"}
+              compacto={compacto}
+            />
+            <Serie
+              titulo="Evolução temporal"
+              temporal
+              itens={dados.serie.map((p) => ({
+                ...p,
+                rotulo: `${dataBr(p.periodo)}${p.parcial ? " (parcial)" : ""}`,
+              }))}
+              vazio={dados.total === "0"}
+              compacto={compacto}
+            />
+          </div>
+          <p className={styles.nota}>
+            Períodos parciais seguem a indicação do servidor: dia atual, limites
+            do recorte ou da retenção.
+          </p>
+        </>
+      )}
     </section>
   );
 }

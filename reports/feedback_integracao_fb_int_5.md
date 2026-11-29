@@ -117,3 +117,27 @@ Para suspender Feedback localmente, mudar `VITE_FEEDBACK_ATIVO=false` em `fronte
 As cópias anteriores dos ambientes permitem comparar/restaurar valores específicos, mas não devem ser copiadas indiscriminadamente sobre alterações posteriores. Em particular, não voltar a usar a conexão superusuária como configuração definitiva da aplicação. A reversão de ownership/grants, se necessária, é intervenção separada com backup atualizado e destino conferido; não executar DROP ROLE, REASSIGN OWNED, restauração ou exclusão automática. Os backups e papéis novos permanecem preservados.
 
 Pendências: validação visual autenticada pelo usuário; PostgreSQL 17 e operação de retenção no ambiente adequado; aprovações institucionais de aviso, retenção e responsabilidades. Não houve flexibilização das travas de PostgreSQL 17, agendamento de descarte, auditoria geral, alteração de design ou ativação pública. A aplicação funciona localmente com as flags privadas; os padrões versionados seguem desligados.
+
+## Complemento — simplificação da página administrativa Feedback
+
+29/11/2026. Após a validação manual informada pelo usuário, removida a redundância visual entre a página de Feedback e a Dashboard. Checkout inicialmente limpo, HEAD `1f8189378ec6425d318c9d089e327d9668520759`. Sem commit, push ou deploy.
+
+- `AdminFeedback.jsx` usa os componentes compartilhados com `exibirGraficos={false}` e `exibirGranularidade={false}`. Permanecem os quatro indicadores, filtros de data/tipo, validações, atualização, cancelamento, listagem, paginação e modal. A lista é o painel imediatamente seguinte ao resumo; notas de retenção e horários de consulta foram mantidos.
+- `FeedbackDashboard.jsx` permite omitir as duas séries, suas tabelas de valores exatos e a nota específica dos períodos dos gráficos. O padrão continua habilitado: a Dashboard preserva indicadores, gráficos, tabelas e atualização, sem mudança em `AdminDashboard.jsx`, `SecaoFeedback.jsx` ou `FeedbackGraficos.jsx`.
+- `FiltrosFeedback.jsx` permite omitir somente o seletor de granularidade e ajusta a legenda para “Tipo”. O estado/contrato continua com `granularidade: "dia"`, inclusive ao aplicar, atualizar e limpar filtros. Serviços e validadores não foram modificados.
+- `AdminFeedback.module.css` acrescenta apenas duas classes locais: período ocupa duas frações e tipo uma; o seletor de tipo ocupa toda sua coluna. Os breakpoints existentes continuam empilhando os blocos/campos. Nenhum estilo global foi alterado.
+- Somente `AdminFeedback.test.jsx` foi adaptado: as asserções antes ligadas às linhas das tabelas gráficas agora verificam os valores dos quatro indicadores, inclusive BigInt, filtro aplicado, atualização e limpeza. Verifica também ausência de gráficos/tabelas no resumo, ausência do seletor e ordem dos painéis. Nenhum caso de teste foi excluído; a cobertura mensal do contrato permanece nos testes dos validadores.
+
+Validação com Node **24.22.1**, sem acesso a banco ou nova homologação de infraestrutura/acessibilidade:
+
+| Verificação | Resultado |
+| --- | --- |
+| Direcionados: AdminFeedback, SecaoFeedback, AdminDashboard e feedbackDashboard | **69/69**, quatro arquivos; 39,89 s; exit 0. Incluem preservação dos gráficos/tabelas e atualização da Dashboard. |
+| Suíte frontend completa | **947/947**, **54/54 arquivos**, 227,25 s, exit 0; checkpoint integralmente preservado. |
+| Lint frontend | Exit 0, sem mensagens. |
+| Build frontend | Exit 0; 1.480 módulos; 5,23 s. Avisos preexistentes de chunk >500 kB e importação estática/dinâmica mantidos. |
+| `git diff --check` | Exit 0; avisos de normalização futura LF/CRLF, sem erro de whitespace. |
+
+Logs locais: [direcionados](../.cache/fb_int_5_simplificacao/direcionados.log), [suíte](../.cache/fb_int_5_simplificacao/suite.log), [lint](../.cache/fb_int_5_simplificacao/lint.log), [build](../.cache/fb_int_5_simplificacao/build.log). Executados Vitest `run --maxWorkers=2` (direcionados e completo), ESLint `.` e Vite `build`, com os executáveis já instalados em `frontend/node_modules`.
+
+Backend, APIs, banco, migrations, permissões, ambientes privados, formulário público, spinner e toast permanecem fora desta alteração. Os testes utilizam fixtures; não foi repetido envio real, login ou consulta de banco. Não foi realizado novo ensaio visual em navegador. Este complemento registra a simplificação, sem substituir as evidências e pendências da integração local acima.
