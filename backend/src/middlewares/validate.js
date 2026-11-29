@@ -15,7 +15,10 @@ export function validateComLimpezaDeArquivo(schema) {
             req.body = schema.parse(req.body);
             next();
         } catch (error) {
-            await limparUploadAposFalha(req.file?.path, { origem: "validacao_metadados", patrimonioId: req.validatedParams?.id });
+            await limparUploadAposFalha(req.file?.path, {
+                origem: "validacao_metadados",
+                patrimonioId: req.validatedParams?.id,
+            });
             next(error);
         }
     };

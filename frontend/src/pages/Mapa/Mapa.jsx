@@ -44,9 +44,11 @@ export default function Mapa() {
     if (carregando || erro) return;
     // A lista continua imediata; apenas o resumo aguarda a última interação.
     const timer = setTimeout(() => {
-      setResumoResultados(filtrados.length === 0
-        ? "Nenhum patrimônio encontrado"
-        : `${filtrados.length} ${filtrados.length === 1 ? "patrimônio encontrado" : "patrimônios encontrados"}`);
+      setResumoResultados(
+        filtrados.length === 0
+          ? "Nenhum patrimônio encontrado"
+          : `${filtrados.length} ${filtrados.length === 1 ? "patrimônio encontrado" : "patrimônios encontrados"}`,
+      );
     }, 400);
     return () => clearTimeout(timer);
   }, [busca, filtro, filtrados.length, carregando, erro]);
@@ -56,7 +58,7 @@ export default function Mapa() {
   const endereco = politica.exibirEndereco ? formatarEndereco(selecionado) : [];
 
   const handleFiltro = (novo) => {
-    setSearchParams(atuais => {
+    setSearchParams((atuais) => {
       const params = new URLSearchParams(atuais);
       if (novo === "todos") params.delete("categoria");
       else params.set("categoria", novo);
@@ -66,12 +68,15 @@ export default function Mapa() {
   };
 
   function handleBusca(valor) {
-    setSearchParams(atuais => {
-      const params = new URLSearchParams(atuais);
-      if (valor) params.set("busca", valor);
-      else params.delete("busca");
-      return params;
-    }, { replace: true });
+    setSearchParams(
+      (atuais) => {
+        const params = new URLSearchParams(atuais);
+        if (valor) params.set("busca", valor);
+        else params.delete("busca");
+        return params;
+      },
+      { replace: true },
+    );
   }
 
   return (
@@ -89,7 +94,9 @@ export default function Mapa() {
           <div className="mapa-sidebar-count" role="status" aria-atomic="true">
             {carregando
               ? "Carregando…"
-              : erro ? "" : resumoResultados || "\u00a0"}
+              : erro
+                ? ""
+                : resumoResultados || "\u00a0"}
           </div>
           <div className="mapa-sidebar-list">
             {carregando ? (
@@ -124,7 +131,9 @@ export default function Mapa() {
                     <strong>{item.nome}</strong>
                     <SituacaoPatrimonio situacao={item.situacao} />
                     <VisitacaoPatrimonio item={item} emLinha />
-                    <small>{classificarLocalizacao(item).aviso || item.bairro}</small>
+                    <small>
+                      {classificarLocalizacao(item).aviso || item.bairro}
+                    </small>
                   </span>
                 </button>
               ))
@@ -180,7 +189,11 @@ export default function Mapa() {
 
             {/* ===== PAINEL DE DETALHE — sobe ao selecionar um item ===== */}
             {selecionado && (
-              <div className="mapa-detail-panel" role="region" aria-label="Patrimônio selecionado">
+              <div
+                className="mapa-detail-panel"
+                role="region"
+                aria-label="Patrimônio selecionado"
+              >
                 <button
                   className="mapa-detail-close"
                   aria-label="Fechar detalhes"
@@ -200,7 +213,9 @@ export default function Mapa() {
                   <h3>{selecionado.nome}</h3>
                   <SituacaoPatrimonio situacao={selecionado.situacao} />
                   {endereco.map((linha, i) => (
-                    <span className="mapa-detail-endereco" key={i}>{linha}</span>
+                    <span className="mapa-detail-endereco" key={i}>
+                      {linha}
+                    </span>
                   ))}
                   {politica.aviso && (
                     <p className="local-aproximado">{politica.aviso}</p>

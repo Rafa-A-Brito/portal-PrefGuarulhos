@@ -18,10 +18,16 @@ export async function update(req, res) {
     res.json({ success: true, data });
 }
 export async function publish(req, res) {
-    res.json({ success: true, data: await service.changeStatus(req.validatedParams.id, "PUBLICADO", req.user) });
+    res.json({
+        success: true,
+        data: await service.changeStatus(req.validatedParams.id, "PUBLICADO", req.user),
+    });
 }
 export async function archive(req, res) {
-    res.json({ success: true, data: await service.changeStatus(req.validatedParams.id, "ARQUIVADO", req.user) });
+    res.json({
+        success: true,
+        data: await service.changeStatus(req.validatedParams.id, "ARQUIVADO", req.user),
+    });
 }
 export async function remove(req, res) {
     res.json({ success: true, data: await service.remove(req.validatedParams.id, req.user) });

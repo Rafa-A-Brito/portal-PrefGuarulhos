@@ -11,8 +11,10 @@ if (MOCK_DATA && process.env.NODE_ENV === "production") {
 
 // Nunca reutiliza segredos ou diretórios configurados para o ambiente real.
 // Uma chave por processo também invalida sessões ao reiniciar a demonstração.
-export const mockRuntime = MOCK_DATA ? Object.freeze({
-    secret: randomBytes(48).toString("hex"),
-    metricsSecret: randomBytes(32).toString("hex"),
-    uploadRoot: mkdtempSync(path.join(tmpdir(), "memoria-viva-demo-")),
-}) : null;
+export const mockRuntime = MOCK_DATA
+    ? Object.freeze({
+          secret: randomBytes(48).toString("hex"),
+          metricsSecret: randomBytes(32).toString("hex"),
+          uploadRoot: mkdtempSync(path.join(tmpdir(), "memoria-viva-demo-")),
+      })
+    : null;

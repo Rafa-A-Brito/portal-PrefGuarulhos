@@ -69,7 +69,8 @@ export function normalizarErro(
     podeSerSubstituida = false;
   } else if (err?.code === "AUTH_REFRESH_UNCERTAIN") {
     codigo = "ERR-RENOVACAO";
-    msgUsuario = "Não foi possível confirmar a renovação. Saia e entre novamente para continuar.";
+    msgUsuario =
+      "Não foi possível confirmar a renovação. Saia e entre novamente para continuar.";
     podeSerSubstituida = false;
   } else if (err?.code === "ECONNABORTED") {
     codigo = "ERR-TIMEOUT";

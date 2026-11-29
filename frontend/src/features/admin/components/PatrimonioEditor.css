@@ -12,7 +12,9 @@
   font-size: 13px;
   font-weight: 600;
 }
-.patrimonio-editor-situacao .admin-form-grid > * { min-width: 0; }
+.patrimonio-editor-situacao .admin-form-grid > * {
+  min-width: 0;
+}
 
 .patrimonio-editor-skeleton {
   display: grid;

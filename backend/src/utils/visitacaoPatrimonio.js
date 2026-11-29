@@ -3,8 +3,8 @@
 export function dadosVisitacao(data) {
     const fields = Object.fromEntries(
         ["statusVisitacao", "motivoRestricao", "previsaoReabertura"]
-            .filter(key => data[key] !== undefined)
-            .map(key => [key, data[key]])
+            .filter((key) => data[key] !== undefined)
+            .map((key) => [key, data[key]])
     );
     if (["ABERTO", "NAO_INFORMADO"].includes(fields.statusVisitacao)) {
         fields.motivoRestricao = null;

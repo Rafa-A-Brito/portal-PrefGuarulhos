@@ -1,9 +1,21 @@
 import { auth } from "../services/index.js";
 import env from "../config/env.js";
-const { loginAccounts, accountLimitError, scheduleAccess } = env.MOCK_DATA ? {} : Object.assign({},
-    ...await Promise.all([import("../services/loginAccountService.js"), import("../middlewares/loginAccountLimiter.js"),
-        import("../services/loginAccessService.js")]));
-const { login: loginService, changePassword: changePasswordService, refresh: refreshService, logout: logoutService } = auth;
+const { loginAccounts, accountLimitError, scheduleAccess } = env.MOCK_DATA
+    ? {}
+    : Object.assign(
+          {},
+          ...(await Promise.all([
+              import("../services/loginAccountService.js"),
+              import("../middlewares/loginAccountLimiter.js"),
+              import("../services/loginAccessService.js"),
+          ]))
+      );
+const {
+    login: loginService,
+    changePassword: changePasswordService,
+    refresh: refreshService,
+    logout: logoutService,
+} = auth;
 
 export async function login(req, res) {
     let data;

@@ -334,8 +334,9 @@ export default function ConhecaMaisDetalhes() {
       desktop.removeEventListener("change", aoMudar);
       if (acionador?.isConnected) {
         const destino = desktop.matches
-          ? document.querySelector('.detalhes-rail [aria-current="location"]') ??
-            document.querySelector('.detalhes-rail a[href]')
+          ? (document.querySelector(
+              '.detalhes-rail [aria-current="location"]',
+            ) ?? document.querySelector(".detalhes-rail a[href]"))
           : acionador;
         destino?.focus({ preventScroll: true });
       }
@@ -345,7 +346,7 @@ export default function ConhecaMaisDetalhes() {
   const manterFoco = (event) => {
     if (event.key !== "Tab") return;
     const controles = painelRef.current.querySelectorAll(
-      '.detalhes-painel button:not(:disabled), .detalhes-painel a[href]',
+      ".detalhes-painel button:not(:disabled), .detalhes-painel a[href]",
     );
     const primeiro = controles[0];
     const ultimo = controles[controles.length - 1];

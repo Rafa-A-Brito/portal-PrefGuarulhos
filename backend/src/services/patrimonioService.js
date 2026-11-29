@@ -9,7 +9,12 @@ import { slugify } from "../utils/slug.js";
 import { destinoPublicoWhere } from "../utils/identidadeEditorial.js";
 import { fatoSelect, ligacaoSelect, ordemEditorial } from "./patrimonioEditorialService.js";
 import { validarAtribuicaoRegiao, regiaoPublicSelect, regiaoAdminSelect } from "./regiaoService.js";
-import { auditSnapshot, registrarAuditoria, AUDIT_ACTIONS as A, AUDIT_ENTITIES as E } from "../utils/auditoria.js";
+import {
+    auditSnapshot,
+    registrarAuditoria,
+    AUDIT_ACTIONS as A,
+    AUDIT_ENTITIES as E,
+} from "../utils/auditoria.js";
 import { dadosVisitacao, dataVisitacao } from "../utils/visitacaoPatrimonio.js";
 
 const MAX_SLUG_ATTEMPTS = 1000;
@@ -27,7 +32,10 @@ function achatarCategorias(patrimonio) {
     return {
         ...resto,
         ...(Object.hasOwn(resto, "raioProtecaoEntornoMetros") && {
-            raioProtecaoEntornoMetros: resto.raioProtecaoEntornoMetros == null ? null : Number(resto.raioProtecaoEntornoMetros),
+            raioProtecaoEntornoMetros:
+                resto.raioProtecaoEntornoMetros == null
+                    ? null
+                    : Number(resto.raioProtecaoEntornoMetros),
         }),
         ...(Object.hasOwn(resto, "previsaoReabertura") && {
             previsaoReabertura: dataVisitacao(resto.previsaoReabertura),
@@ -72,7 +80,8 @@ const publicDetailSelect = {
     regiao: { select: regiaoPublicSelect },
     fatos: { orderBy: ordemEditorial, select: fatoSelect },
     ligacoes: {
-        where: { destino: destinoPublicoWhere }, orderBy: ordemEditorial,
+        where: { destino: destinoPublicoWhere },
+        orderBy: ordemEditorial,
         select: { ...ligacaoSelect, destino: { select: { id: true, slug: true, nome: true } } },
     },
     id: true,
@@ -180,18 +189,36 @@ async function listWithStatus(
                 { descricao: { contains: busca, mode: "insensitive" } },
                 { historia: { contains: busca, mode: "insensitive" } },
                 { importanciaCultural: { contains: busca, mode: "insensitive" } },
-                { detalhes: { some: { OR: [
-                    { titulo: { contains: busca, mode: "insensitive" } },
-                    { texto: { contains: busca, mode: "insensitive" } },
-                ] } } },
-                { categoria: { OR: [
-                    { nome: { contains: busca, mode: "insensitive" } },
-                    { slug: { contains: busca, mode: "insensitive" } },
-                ] } },
-                { categoriasAdicionais: { some: { categoria: { OR: [
-                    { nome: { contains: busca, mode: "insensitive" } },
-                    { slug: { contains: busca, mode: "insensitive" } },
-                ] } } } },
+                {
+                    detalhes: {
+                        some: {
+                            OR: [
+                                { titulo: { contains: busca, mode: "insensitive" } },
+                                { texto: { contains: busca, mode: "insensitive" } },
+                            ],
+                        },
+                    },
+                },
+                {
+                    categoria: {
+                        OR: [
+                            { nome: { contains: busca, mode: "insensitive" } },
+                            { slug: { contains: busca, mode: "insensitive" } },
+                        ],
+                    },
+                },
+                {
+                    categoriasAdicionais: {
+                        some: {
+                            categoria: {
+                                OR: [
+                                    { nome: { contains: busca, mode: "insensitive" } },
+                                    { slug: { contains: busca, mode: "insensitive" } },
+                                ],
+                            },
+                        },
+                    },
+                },
             ],
         }),
         // O filtro de categoria casa com a principal OU com alguma adicional.
@@ -200,17 +227,23 @@ async function listWithStatus(
             AND: [
                 {
                     OR: [
-                        { categoria: { OR: [
-                            { nome: { equals: categoria, mode: "insensitive" } },
-                            { slug: { equals: categoria, mode: "insensitive" } },
-                        ] } },
+                        {
+                            categoria: {
+                                OR: [
+                                    { nome: { equals: categoria, mode: "insensitive" } },
+                                    { slug: { equals: categoria, mode: "insensitive" } },
+                                ],
+                            },
+                        },
                         {
                             categoriasAdicionais: {
                                 some: {
-                                    categoria: { OR: [
-                                        { nome: { equals: categoria, mode: "insensitive" } },
-                                        { slug: { equals: categoria, mode: "insensitive" } },
-                                    ] },
+                                    categoria: {
+                                        OR: [
+                                            { nome: { equals: categoria, mode: "insensitive" } },
+                                            { slug: { equals: categoria, mode: "insensitive" } },
+                                        ],
+                                    },
                                 },
                             },
                         },
@@ -230,7 +263,11 @@ async function listWithStatus(
             where,
             skip: (pagina - 1) * limite,
             take: limite,
-            orderBy: [{ ordemExibicao: { sort: "asc", nulls: "last" } }, { nome: "asc" }, { id: "asc" }],
+            orderBy: [
+                { ordemExibicao: { sort: "asc", nulls: "last" } },
+                { nome: "asc" },
+                { id: "asc" },
+            ],
             select,
         }),
     ]);
@@ -337,76 +374,106 @@ export async function updatePatrimonio(id, data, user) {
     if (Object.hasOwn(data, "fatos") || Object.hasOwn(data, "ligacoes")) {
         throw new BadRequestError("Use o CRUD editorial dedicado para fatos e ligacoes.");
     }
-    return prisma.$transaction(async (transaction) => {
-        await lockNumeracaoEditorial(transaction);
-        const current = await lockPatrimonio(transaction, id);
-        if (user.role !== "ADMIN" && (user.role !== "EDITOR" || current.status !== "RASCUNHO")) {
-            throw new ForbiddenError("Editor pode editar somente rascunhos.");
-        }
-        if (Object.hasOwn(data, "regiaoId")) await validarAtribuicaoRegiao(transaction, data.regiaoId);
-        const categoriaId = data.categoriaId ?? current.categoriaId;
-        const adicionaisIds =
-            data.categoriasAdicionais ?? current.categoriasAdicionais.map((item) => item.id);
-        if (adicionaisIds.includes(categoriaId)) {
-            throw new BadRequestError("A categoria principal não deve estar entre as adicionais.");
-        }
-        if (data.categoriaId !== undefined) {
-            const categoria = await transaction.categoria.findUnique({
-                where: { id: data.categoriaId },
-            });
-            if (!categoria) throw new BadRequestError("Categoria não encontrada.");
-        }
-        if (data.categoriasAdicionais !== undefined && adicionaisIds.length > 0) {
-            const encontradas = await transaction.categoria.findMany({
-                where: { id: { in: adicionaisIds } },
-                select: { id: true },
-            });
-            if (encontradas.length !== adicionaisIds.length)
-                throw new BadRequestError("Categoria adicional não encontrada.");
-        }
-        const { localizacao, categoriasAdicionais, ...fields } = data;
-        let locationUpdate;
-        if (localizacao !== undefined) {
-            validarParDeCoordenadas(localizacao);
-            const finalLocation = localizacaoSchema.parse(
-                semCoordenadasNulas({ ...locationInput(current.localizacao), ...localizacao })
-            );
-            locationUpdate = current.localizacao
-                ? { update: localizacao }
-                : { create: finalLocation };
-        }
-        const before = auditSnapshot(E.PATRIMONIO, current);
-        const updated = await transaction.patrimonio.update({
-            where: { id },
-            data: {
-                ...fields,
-                ...dadosVisitacao(data),
-                updatedBy: user.id,
-                ...(locationUpdate && { localizacao: locationUpdate }),
-                ...(categoriasAdicionais !== undefined && {
-                    categoriasAdicionais: {
-                        deleteMany: {},
-                        create: categoriasAdicionais.map((categoriaId) => ({ categoriaId })),
+    return prisma
+        .$transaction(
+            async (transaction) => {
+                await lockNumeracaoEditorial(transaction);
+                const current = await lockPatrimonio(transaction, id);
+                if (
+                    user.role !== "ADMIN" &&
+                    (user.role !== "EDITOR" || current.status !== "RASCUNHO")
+                ) {
+                    throw new ForbiddenError("Editor pode editar somente rascunhos.");
+                }
+                if (Object.hasOwn(data, "regiaoId"))
+                    await validarAtribuicaoRegiao(transaction, data.regiaoId);
+                const categoriaId = data.categoriaId ?? current.categoriaId;
+                const adicionaisIds =
+                    data.categoriasAdicionais ??
+                    current.categoriasAdicionais.map((item) => item.id);
+                if (adicionaisIds.includes(categoriaId)) {
+                    throw new BadRequestError(
+                        "A categoria principal não deve estar entre as adicionais."
+                    );
+                }
+                if (data.categoriaId !== undefined) {
+                    const categoria = await transaction.categoria.findUnique({
+                        where: { id: data.categoriaId },
+                    });
+                    if (!categoria) throw new BadRequestError("Categoria não encontrada.");
+                }
+                if (data.categoriasAdicionais !== undefined && adicionaisIds.length > 0) {
+                    const encontradas = await transaction.categoria.findMany({
+                        where: { id: { in: adicionaisIds } },
+                        select: { id: true },
+                    });
+                    if (encontradas.length !== adicionaisIds.length)
+                        throw new BadRequestError("Categoria adicional não encontrada.");
+                }
+                const { localizacao, categoriasAdicionais, ...fields } = data;
+                let locationUpdate;
+                if (localizacao !== undefined) {
+                    validarParDeCoordenadas(localizacao);
+                    const finalLocation = localizacaoSchema.parse(
+                        semCoordenadasNulas({
+                            ...locationInput(current.localizacao),
+                            ...localizacao,
+                        })
+                    );
+                    locationUpdate = current.localizacao
+                        ? { update: localizacao }
+                        : { create: finalLocation };
+                }
+                const before = auditSnapshot(E.PATRIMONIO, current);
+                const updated = await transaction.patrimonio.update({
+                    where: { id },
+                    data: {
+                        ...fields,
+                        ...dadosVisitacao(data),
+                        updatedBy: user.id,
+                        ...(locationUpdate && { localizacao: locationUpdate }),
+                        ...(categoriasAdicionais !== undefined && {
+                            categoriasAdicionais: {
+                                deleteMany: {},
+                                create: categoriasAdicionais.map((categoriaId) => ({
+                                    categoriaId,
+                                })),
+                            },
+                        }),
                     },
-                }),
+                    include: adminInclude,
+                });
+                const after = achatarCategorias(updated);
+                await registrarAuditoria(transaction, {
+                    userId: user.id,
+                    action: A.PATRIMONIO_UPDATE,
+                    entity: E.PATRIMONIO,
+                    entityId: id,
+                    before,
+                    after,
+                });
+                return after;
             },
-            include: adminInclude,
-        });
-        const after = achatarCategorias(updated);
-        await registrarAuditoria(transaction, { userId: user.id, action: A.PATRIMONIO_UPDATE,
-            entity: E.PATRIMONIO, entityId: id, before, after });
-        return after;
-    }, { isolationLevel: "ReadCommitted" }).catch(rethrowNumeroConflict);
+            { isolationLevel: "ReadCommitted" }
+        )
+        .catch(rethrowNumeroConflict);
 }
 
 function rethrowNumeroConflict(error) {
     if (error.code === "P2002" && JSON.stringify(error.meta ?? {}).includes("numero_exibicao")) {
-        throw new ConflictError("Número de exibição já utilizado, inclusive por um patrimônio arquivado.");
+        throw new ConflictError(
+            "Número de exibição já utilizado, inclusive por um patrimônio arquivado."
+        );
     }
     throw error;
 }
 
-export async function changePatrimonioStatus(id, status, user, { transaction, dryRun = false } = {}) {
+export async function changePatrimonioStatus(
+    id,
+    status,
+    user,
+    { transaction, dryRun = false } = {}
+) {
     if (user.role !== "ADMIN") throw new ForbiddenError();
     const change = async (transaction) => {
         if (!dryRun) await lockNumeracaoEditorial(transaction);
@@ -430,9 +497,10 @@ export async function changePatrimonioStatus(id, status, user, { transaction, dr
             throw new BadRequestError("Transição de status inválida.");
         }
         if (dryRun) return current;
-        const numeracao = status === StatusPublicacao.PUBLICADO
-            ? await completarNumeracaoEditorial(transaction, current)
-            : {};
+        const numeracao =
+            status === StatusPublicacao.PUBLICADO
+                ? await completarNumeracaoEditorial(transaction, current)
+                : {};
         const before = auditSnapshot(E.PATRIMONIO, current);
         const updated = await transaction.patrimonio.update({
             where: { id },
@@ -447,15 +515,25 @@ export async function changePatrimonioStatus(id, status, user, { transaction, dr
             include: adminInclude,
         });
         const after = achatarCategorias(updated);
-        await registrarAuditoria(transaction, { userId: user.id,
-            action: status === StatusPublicacao.PUBLICADO ? A.PATRIMONIO_PUBLISH : A.PATRIMONIO_ARCHIVE,
-            entity: E.PATRIMONIO, entityId: id, before, after });
+        await registrarAuditoria(transaction, {
+            userId: user.id,
+            action:
+                status === StatusPublicacao.PUBLICADO ? A.PATRIMONIO_PUBLISH : A.PATRIMONIO_ARCHIVE,
+            entity: E.PATRIMONIO,
+            entityId: id,
+            before,
+            after,
+        });
         return after;
     };
     // A API mantém sua transação; operações em lote reutilizam a transação recebida.
-    return (transaction ? change(transaction) : prisma.$transaction(change, {
-        isolationLevel: "ReadCommitted",
-    })).catch(rethrowNumeroConflict);
+    return (
+        transaction
+            ? change(transaction)
+            : prisma.$transaction(change, {
+                  isolationLevel: "ReadCommitted",
+              })
+    ).catch(rethrowNumeroConflict);
 }
 
 export async function getPatrimonioBySlug(slug) {
@@ -478,77 +556,88 @@ export async function createPatrimonio(data, createdBy) {
         throw new BadRequestError("Use o CRUD editorial dedicado para fatos e ligacoes.");
     }
     try {
-        return await prisma.$transaction(async (transaction) => {
-            await lockNumeracaoEditorial(transaction);
-            await validarAtribuicaoRegiao(transaction, data.regiaoId);
-            const categoria = await transaction.categoria.findUnique({
-                where: { id: data.categoriaId },
-                select: { id: true },
-            });
-
-            if (!categoria) {
-                const error = new NotFoundError("Categoria não encontrada.");
-                error.code = "CATEGORIA_NOT_FOUND";
-                throw error;
-            }
-
-            // A principal não entra na lista de adicionais (o schema zod já rejeita, aqui é defesa extra).
-            const adicionaisIds = [...new Set(data.categoriasAdicionais ?? [])].filter(
-                (id) => id !== data.categoriaId
-            );
-
-            if (adicionaisIds.length > 0) {
-                const encontradas = await transaction.categoria.findMany({
-                    where: { id: { in: adicionaisIds } },
+        return await prisma.$transaction(
+            async (transaction) => {
+                await lockNumeracaoEditorial(transaction);
+                await validarAtribuicaoRegiao(transaction, data.regiaoId);
+                const categoria = await transaction.categoria.findUnique({
+                    where: { id: data.categoriaId },
                     select: { id: true },
                 });
 
-                if (encontradas.length !== adicionaisIds.length) {
-                    const error = new NotFoundError("Categoria adicional não encontrada.");
+                if (!categoria) {
+                    const error = new NotFoundError("Categoria não encontrada.");
                     error.code = "CATEGORIA_NOT_FOUND";
                     throw error;
                 }
-            }
 
-            const slug = await generateUniqueSlug(transaction, data.nome);
+                // A principal não entra na lista de adicionais (o schema zod já rejeita, aqui é defesa extra).
+                const adicionaisIds = [...new Set(data.categoriasAdicionais ?? [])].filter(
+                    (id) => id !== data.categoriaId
+                );
 
-            const criado = await transaction.patrimonio.create({
-                data: {
-                    regiaoId: data.regiaoId,
-                    numeroExibicao: data.numeroExibicao,
-                    ordemExibicao: data.ordemExibicao,
-                    nome: data.nome,
-                    slug,
-                    descricao: data.descricao,
-                    descricaoResumida: data.descricaoResumida,
-                    raioProtecaoEntornoMetros: data.raioProtecaoEntornoMetros,
-                    historia: data.historia,
-                    importanciaCultural: data.importanciaCultural,
-                    situacao: data.situacao ?? SituacaoPatrimonio.NAO_INFORMADO,
-                    ...dadosVisitacao({ ...data, statusVisitacao: data.statusVisitacao ?? "NAO_INFORMADO" }),
-                    status: StatusPublicacao.RASCUNHO,
-                    categoriaId: data.categoriaId,
-                    createdBy,
-                    ...(data.localizacao && { localizacao: { create: data.localizacao } }),
-                    ...(adicionaisIds.length > 0 && {
-                        categoriasAdicionais: {
-                            create: adicionaisIds.map((categoriaId) => ({ categoriaId })),
-                        },
-                    }),
-                },
-                include: {
-                    regiao: { select: regiaoAdminSelect },
-                    categoria: true,
-                    categoriasAdicionais: { include: { categoria: true } },
-                    localizacao: true,
-                },
-            });
+                if (adicionaisIds.length > 0) {
+                    const encontradas = await transaction.categoria.findMany({
+                        where: { id: { in: adicionaisIds } },
+                        select: { id: true },
+                    });
 
-            const after = achatarCategorias(criado);
-            await registrarAuditoria(transaction, { userId: createdBy, action: A.PATRIMONIO_CREATE,
-                entity: E.PATRIMONIO, entityId: criado.id, after });
-            return after;
-        }, { isolationLevel: "ReadCommitted" });
+                    if (encontradas.length !== adicionaisIds.length) {
+                        const error = new NotFoundError("Categoria adicional não encontrada.");
+                        error.code = "CATEGORIA_NOT_FOUND";
+                        throw error;
+                    }
+                }
+
+                const slug = await generateUniqueSlug(transaction, data.nome);
+
+                const criado = await transaction.patrimonio.create({
+                    data: {
+                        regiaoId: data.regiaoId,
+                        numeroExibicao: data.numeroExibicao,
+                        ordemExibicao: data.ordemExibicao,
+                        nome: data.nome,
+                        slug,
+                        descricao: data.descricao,
+                        descricaoResumida: data.descricaoResumida,
+                        raioProtecaoEntornoMetros: data.raioProtecaoEntornoMetros,
+                        historia: data.historia,
+                        importanciaCultural: data.importanciaCultural,
+                        situacao: data.situacao ?? SituacaoPatrimonio.NAO_INFORMADO,
+                        ...dadosVisitacao({
+                            ...data,
+                            statusVisitacao: data.statusVisitacao ?? "NAO_INFORMADO",
+                        }),
+                        status: StatusPublicacao.RASCUNHO,
+                        categoriaId: data.categoriaId,
+                        createdBy,
+                        ...(data.localizacao && { localizacao: { create: data.localizacao } }),
+                        ...(adicionaisIds.length > 0 && {
+                            categoriasAdicionais: {
+                                create: adicionaisIds.map((categoriaId) => ({ categoriaId })),
+                            },
+                        }),
+                    },
+                    include: {
+                        regiao: { select: regiaoAdminSelect },
+                        categoria: true,
+                        categoriasAdicionais: { include: { categoria: true } },
+                        localizacao: true,
+                    },
+                });
+
+                const after = achatarCategorias(criado);
+                await registrarAuditoria(transaction, {
+                    userId: createdBy,
+                    action: A.PATRIMONIO_CREATE,
+                    entity: E.PATRIMONIO,
+                    entityId: criado.id,
+                    after,
+                });
+                return after;
+            },
+            { isolationLevel: "ReadCommitted" }
+        );
     } catch (error) {
         if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
             const target = Array.isArray(error.meta?.target)

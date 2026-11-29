@@ -5,7 +5,10 @@ export default function SituacaoPatrimonio({ situacao }) {
   const visual = obterSituacaoVisual(situacao);
   if (!visual) return null;
   return (
-    <span className={`situacao-selo situacao-selo--${visual.estilo}`} title={`Conservação: ${visual.rotulo}`}>
+    <span
+      className={`situacao-selo situacao-selo--${visual.estilo}`}
+      title={`Conservação: ${visual.rotulo}`}
+    >
       {visual.rotulo}
     </span>
   );

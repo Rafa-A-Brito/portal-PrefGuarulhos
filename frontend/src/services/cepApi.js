@@ -15,7 +15,8 @@ export async function consultarCep(valor, { signal } = {}) {
   if (!/^\d{8}$/.test(cep)) {
     throw erroCep("CEP_INVALIDO", "Informe um CEP válido, com 8 dígitos.");
   }
-  if (signal?.aborted) throw new DOMException("Consulta cancelada.", "AbortError");
+  if (signal?.aborted)
+    throw new DOMException("Consulta cancelada.", "AbortError");
   if (cache.has(cep)) return { ...cache.get(cep) };
 
   const controller = new AbortController();
@@ -31,16 +32,22 @@ export async function consultarCep(valor, { signal } = {}) {
     if (!resposta.ok) throw new Error("Falha HTTP na consulta de CEP.");
     const dados = await resposta.json();
     // Mesmo um transporte que termine após o cancelamento não alimenta o cache.
-    if (controller.signal.aborted) throw new DOMException("Consulta cancelada.", "AbortError");
+    if (controller.signal.aborted)
+      throw new DOMException("Consulta cancelada.", "AbortError");
     if (dados?.erro === true || dados?.erro === "true") {
-      throw erroCep("CEP_NAO_ENCONTRADO", "CEP não encontrado. Preencha o endereço manualmente.");
+      throw erroCep(
+        "CEP_NAO_ENCONTRADO",
+        "CEP não encontrado. Preencha o endereço manualmente.",
+      );
     }
     if (
       normalizarCep(dados?.cep) !== cep ||
       typeof dados?.logradouro !== "string" ||
       typeof dados?.bairro !== "string" ||
-      typeof dados?.localidade !== "string" || !dados.localidade.trim() ||
-      typeof dados?.uf !== "string" || !/^[A-Z]{2}$/.test(dados.uf)
+      typeof dados?.localidade !== "string" ||
+      !dados.localidade.trim() ||
+      typeof dados?.uf !== "string" ||
+      !/^[A-Z]{2}$/.test(dados.uf)
     ) {
       throw new Error("Resposta inválida do serviço de CEP.");
     }
@@ -54,9 +61,13 @@ export async function consultarCep(valor, { signal } = {}) {
     cache.set(cep, resultado);
     return { ...resultado };
   } catch (erro) {
-    if (signal?.aborted) throw new DOMException("Consulta cancelada.", "AbortError");
+    if (signal?.aborted)
+      throw new DOMException("Consulta cancelada.", "AbortError");
     if (erro.codigo === "CEP_NAO_ENCONTRADO") throw erro;
-    throw erroCep("CEP_INDISPONIVEL", "Não foi possível consultar o CEP. Você pode preencher o endereço manualmente.");
+    throw erroCep(
+      "CEP_INDISPONIVEL",
+      "Não foi possível consultar o CEP. Você pode preencher o endereço manualmente.",
+    );
   } finally {
     clearTimeout(timeout);
     signal?.removeEventListener("abort", cancelar);

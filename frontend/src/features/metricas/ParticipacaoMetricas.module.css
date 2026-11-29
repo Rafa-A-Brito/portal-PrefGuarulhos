@@ -9,9 +9,19 @@
   font-size: 0.9rem;
   line-height: 1.6;
 }
-.painel summary { cursor: pointer; font-weight: 600; }
-.painel p { margin: 0.75rem 0; color: inherit; }
-.acoes { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.painel summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.painel p {
+  margin: 0.75rem 0;
+  color: inherit;
+}
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
 .acoes button {
   min-height: 44px;
   padding: 0.6rem 1rem;
@@ -22,13 +32,23 @@
   font: inherit;
   cursor: pointer;
 }
-.acoes button:disabled { opacity: 0.6; cursor: default; }
-.painel summary:focus-visible, .acoes button:focus-visible {
+.acoes button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+.painel summary:focus-visible,
+.acoes button:focus-visible {
   outline: 3px solid #075985;
   outline-offset: 3px;
 }
-.painel .nota { font-size: 0.8rem; }
+.painel .nota {
+  font-size: 0.8rem;
+}
 @media (max-width: 480px) {
-  .acoes { flex-direction: column; }
-  .acoes button { width: 100%; }
+  .acoes {
+    flex-direction: column;
+  }
+  .acoes button {
+    width: 100%;
+  }
 }

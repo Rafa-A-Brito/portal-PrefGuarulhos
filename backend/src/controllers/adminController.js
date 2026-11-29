@@ -13,9 +13,15 @@ export async function getAdmin(req, res) {
 }
 
 export async function updateAdmin(req, res) {
-    res.json({ success: true, data: await service.updateAdmin(req.validatedParams.id, req.body, req.user) });
+    res.json({
+        success: true,
+        data: await service.updateAdmin(req.validatedParams.id, req.body, req.user),
+    });
 }
 
 export async function changeAdminStatus(req, res) {
-    res.json({ success: true, data: await service.changeAdminStatus(req.validatedParams.id, req.body.ativo, req.user) });
+    res.json({
+        success: true,
+        data: await service.changeAdminStatus(req.validatedParams.id, req.body.ativo, req.user),
+    });
 }

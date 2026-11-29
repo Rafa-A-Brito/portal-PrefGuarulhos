@@ -86,12 +86,17 @@ export default function AdminConteudo({ tipo, api }) {
     if (ocupado || !focoPendente.current) return;
     const pedido = focoPendente.current;
     focoPendente.current = null;
-    const destinos = pedido.tipo === "formulario"
-      ? [primeiroCampoRef.current]
-      : pedido.tipo === "salvar"
-        ? [salvarRef.current, primeiroCampoRef.current]
-        : [acionadorRef.current, buscaRef.current, novoRef.current];
-    destinos.find((elemento) => elemento?.isConnected && !elemento.matches(":disabled"))?.focus();
+    const destinos =
+      pedido.tipo === "formulario"
+        ? [primeiroCampoRef.current]
+        : pedido.tipo === "salvar"
+          ? [salvarRef.current, primeiroCampoRef.current]
+          : [acionadorRef.current, buscaRef.current, novoRef.current];
+    destinos
+      .find(
+        (elemento) => elemento?.isConnected && !elemento.matches(":disabled"),
+      )
+      ?.focus();
     if (pedido.erro) mostrarErro(pedido.erro, { origem: titulo });
   }, [ocupado, editando, formKey, mostrarErro, titulo]);
 
@@ -323,7 +328,11 @@ export default function AdminConteudo({ tipo, api }) {
                       />
                     ) : (
                       <input
-                        ref={!novidade && nome === "titulo" ? primeiroCampoRef : undefined}
+                        ref={
+                          !novidade && nome === "titulo"
+                            ? primeiroCampoRef
+                            : undefined
+                        }
                         type={tipoCampo}
                         required={obrigatorio}
                         maxLength={max}
@@ -461,7 +470,11 @@ export default function AdminConteudo({ tipo, api }) {
       <div className="admin-form admin-form-grid">
         <label>
           Buscar título
-          <input ref={buscaRef} value={busca} onChange={(e) => setBusca(e.target.value)} />
+          <input
+            ref={buscaRef}
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+          />
         </label>
         <label>
           Status
@@ -515,7 +528,9 @@ export default function AdminConteudo({ tipo, api }) {
                           disabled={ocupado}
                           title="Editar"
                           aria-label={`Editar ${item.titulo}`}
-                          onClick={(event) => editar(item.id, event.currentTarget)}
+                          onClick={(event) =>
+                            editar(item.id, event.currentTarget)
+                          }
                         >
                           <PencilIcon width={18} />
                         </button>

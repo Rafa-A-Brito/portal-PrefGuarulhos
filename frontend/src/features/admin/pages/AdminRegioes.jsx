@@ -91,56 +91,58 @@ export default function AdminRegioes() {
     );
   return (
     <section className="admin-regioes" aria-labelledby="titulo-regioes">
-      <header className="admin-page-head"><h1 id="titulo-regioes">Regiões</h1>
-      <p>
-        Catálogo de classificação dos patrimônios. Cadastre somente referências
-        validadas documentalmente.
-      </p></header>
+      <header className="admin-page-head">
+        <h1 id="titulo-regioes">Regiões</h1>
+        <p>
+          Catálogo de classificação dos patrimônios. Cadastre somente
+          referências validadas documentalmente.
+        </p>
+      </header>
       <div className="admin-regioes-toolbar">
-      <form
-        className="admin-regioes-busca"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setCarregando(true);
-          setConsulta({ busca: busca.trim(), pagina: 1 });
-        }}
-      >
-        <label>
-          Buscar região
-          <input
-            type="search"
-            placeholder="Nome ou parte do nome"
-            value={busca}
-            onChange={(e) => setBusca(e.target.value)}
-            maxLength={100}
-          />
-        </label>
-        <button disabled={salvando} type="submit" className="btn-outline">
-          Buscar
-        </button>
-      </form>
-      <div className="admin-regioes-acoes">
-        <button
-          type="button"
-          className="btn-solid"
-          disabled={carregando || salvando || bloqueado}
-          onClick={() => {
-            setDados(vazio);
-            setEditando("nova");
-            setSucesso("");
+        <form
+          className="admin-regioes-busca"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setCarregando(true);
+            setConsulta({ busca: busca.trim(), pagina: 1 });
           }}
         >
-          Nova região
-        </button>
-        <button
-          type="button"
-          className="btn-outline"
-          disabled={salvando}
-          onClick={carregar}
-        >
-          Atualizar regiões
-        </button>
-      </div>
+          <label>
+            Buscar região
+            <input
+              type="search"
+              placeholder="Nome ou parte do nome"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              maxLength={100}
+            />
+          </label>
+          <button disabled={salvando} type="submit" className="btn-outline">
+            Buscar
+          </button>
+        </form>
+        <div className="admin-regioes-acoes">
+          <button
+            type="button"
+            className="btn-solid"
+            disabled={carregando || salvando || bloqueado}
+            onClick={() => {
+              setDados(vazio);
+              setEditando("nova");
+              setSucesso("");
+            }}
+          >
+            Nova região
+          </button>
+          <button
+            type="button"
+            className="btn-outline"
+            disabled={salvando}
+            onClick={carregar}
+          >
+            Atualizar regiões
+          </button>
+        </div>
       </div>
       {erro && <p role="alert">{erro}</p>}
       {sucesso && <p role="status">{sucesso}</p>}
@@ -227,8 +229,14 @@ export default function AdminRegioes() {
       <ul className="admin-regioes-lista">
         {lista.itens.map((r) => (
           <li key={r.id}>
-            <div className="admin-regioes-info"><h2>{r.nome}</h2>
-              <p><span className="admin-regioes-status" data-ativo={r.ativo}>{r.ativo ? "Ativa" : "Inativa"}</span> <span>{r.slug}</span></p>
+            <div className="admin-regioes-info">
+              <h2>{r.nome}</h2>
+              <p>
+                <span className="admin-regioes-status" data-ativo={r.ativo}>
+                  {r.ativo ? "Ativa" : "Inativa"}
+                </span>{" "}
+                <span>{r.slug}</span>
+              </p>
               {r.descricao && <p>{r.descricao}</p>}
             </div>
             <button

@@ -12,11 +12,16 @@ export function faixaLivre(inicio, fim, altura, preferido, obstaculos) {
   const livres = faixas.filter(([a, b]) => b > a);
   const inteiras = livres.filter(([a, b]) => b - a >= altura);
   const candidatas = inteiras.length ? inteiras : livres;
-  return candidatas.map(([a, b]) => ({
-    top: Math.max(a, Math.min(preferido, b - Math.min(altura, b - a))),
-    maxHeight: b - a,
-  })).sort((a, b) =>
-    (inteiras.length ? 0 : b.maxHeight - a.maxHeight) ||
-    Math.abs(a.top - preferido) - Math.abs(b.top - preferido),
-  )[0] ?? null;
+  return (
+    candidatas
+      .map(([a, b]) => ({
+        top: Math.max(a, Math.min(preferido, b - Math.min(altura, b - a))),
+        maxHeight: b - a,
+      }))
+      .sort(
+        (a, b) =>
+          (inteiras.length ? 0 : b.maxHeight - a.maxHeight) ||
+          Math.abs(a.top - preferido) - Math.abs(b.top - preferido),
+      )[0] ?? null
+  );
 }

@@ -20,7 +20,9 @@ export function ErroModalProvider({ children }) {
     if (err?.sessaoTratada) return null;
     const normalizado = normalizarErro(err, opcoes);
     // Axios inclui Authorization e corpos JSON no erro; nunca registrar credenciais.
-    console.error(`[${normalizado.codigo}] ${normalizado.origem}`, { status: normalizado.status });
+    console.error(`[${normalizado.codigo}] ${normalizado.origem}`, {
+      status: normalizado.status,
+    });
     setErro(normalizado);
     return normalizado.id;
   }, []);

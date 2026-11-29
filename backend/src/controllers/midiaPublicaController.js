@@ -8,7 +8,6 @@ import NotFoundError from "../errors/NotFoundError.js";
 import UnauthorizedError from "../errors/UnauthorizedError.js";
 import ForbiddenError from "../errors/ForbiddenError.js";
 
-
 const PASTA_POR_TIPO = { imagens: "imagem", documentos: "documento" };
 
 export function semCacheMidia(_req, res, next) {
@@ -19,14 +18,21 @@ export function semCacheMidia(_req, res, next) {
 }
 
 function autorizar(registros, user) {
-    if (registros.some(registro => (registro.patrimonio?.status ?? registro.status) === "PUBLICADO")) return;
-    if (!user?.isActive) throw new UnauthorizedError("Mídia disponível apenas para usuários autenticados.");
+    if (
+        registros.some(
+            (registro) => (registro.patrimonio?.status ?? registro.status) === "PUBLICADO"
+        )
+    )
+        return;
+    if (!user?.isActive)
+        throw new UnauthorizedError("Mídia disponível apenas para usuários autenticados.");
     if (!["ADMIN", "EDITOR"].includes(user.role)) throw new ForbiddenError();
 }
 
 function arquivoAusente(error) {
     return ["ENOENT", "ENOTDIR", "ELOOP"].includes(error.code)
-        ? new NotFoundError("Arquivo não encontrado.") : error;
+        ? new NotFoundError("Arquivo não encontrado.")
+        : error;
 }
 
 async function abrirArquivo(raiz, pasta, nome) {
@@ -34,10 +40,17 @@ async function abrirArquivo(raiz, pasta, nome) {
     let handle;
     try {
         const [raizReal, pastaReal, caminhoReal, stat] = await Promise.all([
-            fs.realpath(raiz), fs.realpath(pasta), fs.realpath(caminho), fs.lstat(caminho),
+            fs.realpath(raiz),
+            fs.realpath(pasta),
+            fs.realpath(caminho),
+            fs.lstat(caminho),
         ]);
-        if (pastaReal !== path.join(raizReal, path.relative(raiz, pasta)) ||
-            caminhoReal !== path.join(pastaReal, nome) || stat.isSymbolicLink() || !stat.isFile()) {
+        if (
+            pastaReal !== path.join(raizReal, path.relative(raiz, pasta)) ||
+            caminhoReal !== path.join(pastaReal, nome) ||
+            stat.isSymbolicLink() ||
+            !stat.isFile()
+        ) {
             throw new NotFoundError("Arquivo não encontrado.");
         }
         handle = await fs.open(caminhoReal, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
@@ -53,7 +66,12 @@ async function abrirArquivo(raiz, pasta, nome) {
     }
 }
 
-async function entregar(req, res, next, { raiz, pasta, url, model, attachment, editorial = false }) {
+async function entregar(
+    req,
+    res,
+    next,
+    { raiz, pasta, url, model, attachment, editorial = false }
+) {
     const { arquivo } = req.validatedParams;
     const registros = await access.listMediaOwners(model, `${url}/${arquivo}`, editorial);
     if (!registros.length) throw new NotFoundError("Arquivo não encontrado.");
@@ -65,7 +83,10 @@ async function entregar(req, res, next, { raiz, pasta, url, model, attachment, e
         autorizar(registros, req.user);
         res.type(arquivo);
         res.setHeader("X-Content-Type-Options", "nosniff");
-        res.setHeader("Content-Disposition", attachment ? "attachment" : `inline; filename="${encodeURIComponent(arquivo)}"`);
+        res.setHeader(
+            "Content-Disposition",
+            attachment ? "attachment" : `inline; filename="${encodeURIComponent(arquivo)}"`
+        );
         res.setHeader("Content-Length", aberto.tamanho);
         if (req.method === "HEAD") return res.end();
 
@@ -91,25 +112,34 @@ async function entregar(req, res, next, { raiz, pasta, url, model, attachment, e
 export function servirArquivo(req, res, next) {
     const tipo = PASTA_POR_TIPO[req.validatedParams.tipo];
     return entregar(req, res, next, {
-        raiz: UPLOAD_ROOT, pasta: PASTAS[tipo], url: URL_PREFIXO[tipo],
-        model: tipo === "imagem" ? "patrimonioImagem" : "patrimonioDocumento", attachment: false,
+        raiz: UPLOAD_ROOT,
+        pasta: PASTAS[tipo],
+        url: URL_PREFIXO[tipo],
+        model: tipo === "imagem" ? "patrimonioImagem" : "patrimonioDocumento",
+        attachment: false,
     });
 }
 
 export function servirArquivoLegado(req, res, next) {
     const { tipo } = req.validatedParams;
     return entregar(req, res, next, {
-        raiz: UPLOAD_DIR, pasta: path.join(UPLOAD_DIR, tipo), url: `/uploads/${tipo}`,
-        model: tipo === "patrimonios" ? "patrimonioImagem" : "patrimonioDocumento", attachment: tipo === "referencias",
+        raiz: UPLOAD_DIR,
+        pasta: path.join(UPLOAD_DIR, tipo),
+        url: `/uploads/${tipo}`,
+        model: tipo === "patrimonios" ? "patrimonioImagem" : "patrimonioDocumento",
+        attachment: tipo === "referencias",
     });
 }
-
 
 // Reutiliza a entrega segura e consulta o status a cada GET/HEAD.
 export function servirImagemEditorial(req, res, next) {
     const { tipo } = req.validatedParams;
     return entregar(req, res, next, {
-        raiz: UPLOAD_DIR, pasta: path.join(UPLOAD_DIR, tipo), url: `/uploads/${tipo}`,
-        model: tipo === "exposicoes" ? "exposicao" : "novidade", attachment: false, editorial: true,
+        raiz: UPLOAD_DIR,
+        pasta: path.join(UPLOAD_DIR, tipo),
+        url: `/uploads/${tipo}`,
+        model: tipo === "exposicoes" ? "exposicao" : "novidade",
+        attachment: false,
+        editorial: true,
     });
 }

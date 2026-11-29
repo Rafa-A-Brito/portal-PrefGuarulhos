@@ -1,4 +1,12 @@
-import { Suspense, lazy, useCallback, useEffect, useId, useRef, useState } from "react";
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { createPortal } from "react-dom";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 // Somente a estrutura leve do modal entra no site público. O formulário
@@ -124,7 +132,8 @@ export default function EditarPatrimonioModal({
 
       const primeiro = focaveis[0];
       const ultimo = focaveis[focaveis.length - 1];
-      const dentro = dialogRef.current.contains(ativo) && ativo !== dialogRef.current;
+      const dentro =
+        dialogRef.current.contains(ativo) && ativo !== dialogRef.current;
 
       if (!dentro) {
         e.preventDefault();
@@ -196,7 +205,10 @@ export default function EditarPatrimonioModal({
               fallback={
                 <div className="d3e-modal-preparando" role="status">
                   <p>Preparando editor…</p>
-                  <div className="d3e-modal-preparando-linhas" aria-hidden="true">
+                  <div
+                    className="d3e-modal-preparando-linhas"
+                    aria-hidden="true"
+                  >
                     <span />
                     <span />
                     <span />

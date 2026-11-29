@@ -1,13 +1,16 @@
 import api from "./api";
 
-const base = id => `/admin/patrimonios/${id}/ligacoes`;
+const base = (id) => `/admin/patrimonios/${id}/ligacoes`;
 export async function listarLigacoes(id, signal) {
   return (await api.get(base(id), { signal })).data.data;
 }
 export async function buscarDestinos(busca, pagina, signal) {
-  return (await api.get("/admin/patrimonios", {
-    params: { busca, pagina, limite: 20 }, signal,
-  })).data.data;
+  return (
+    await api.get("/admin/patrimonios", {
+      params: { busca, pagina, limite: 20 },
+      signal,
+    })
+  ).data.data;
 }
 export async function criarLigacao(id, patrimonioDestinoId, texto) {
   return (await api.post(base(id), { patrimonioDestinoId, texto })).data.data;

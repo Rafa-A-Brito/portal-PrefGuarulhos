@@ -128,8 +128,10 @@ function paraFormulario(patrimonio) {
     regiaoId: patrimonio.regiaoId ?? "",
     regiaoOriginalId: patrimonio.regiaoId ?? "",
     regiaoAtual: patrimonio.regiao ?? null,
-    raioProtecaoEntornoMetros: patrimonio.raioProtecaoEntornoMetros == null
-      ? "" : String(patrimonio.raioProtecaoEntornoMetros).replace(".", ","),
+    raioProtecaoEntornoMetros:
+      patrimonio.raioProtecaoEntornoMetros == null
+        ? ""
+        : String(patrimonio.raioProtecaoEntornoMetros).replace(".", ","),
     numeroExibicao: patrimonio.numeroExibicao ?? "",
     ordemExibicao: patrimonio.ordemExibicao ?? "",
     nome: patrimonio.nome,
@@ -337,7 +339,9 @@ export default function PatrimonioEditor({
 
       try {
         const [detalhe, cats] = await Promise.all([
-          alvo === "novo" ? null : (detalhePrecarregado ?? adminApi.buscarPatrimonioAdmin(alvo)),
+          alvo === "novo"
+            ? null
+            : (detalhePrecarregado ?? adminApi.buscarPatrimonioAdmin(alvo)),
           categoriasProp ?? listarCategorias(),
         ]);
         if (pedido !== pedidoEdicaoRef.current) return false;
@@ -415,9 +419,11 @@ export default function PatrimonioEditor({
     setFormulario((f) => ({
       ...f,
       [campo]: valor,
-      ...(campo === "statusVisitacao" && !restricaoVisitacao(valor) && {
-        motivoRestricao: "", previsaoReabertura: "",
-      }),
+      ...(campo === "statusVisitacao" &&
+        !restricaoVisitacao(valor) && {
+          motivoRestricao: "",
+          previsaoReabertura: "",
+        }),
     }));
   }
 
@@ -457,7 +463,9 @@ export default function PatrimonioEditor({
     try {
       dadosRaio = dadosRaioProtecao(
         formulario.raioProtecaoEntornoMetros,
-        formularioBase ? JSON.parse(formularioBase).raioProtecaoEntornoMetros : "",
+        formularioBase
+          ? JSON.parse(formularioBase).raioProtecaoEntornoMetros
+          : "",
         editandoId === "novo",
       );
     } catch (err) {
@@ -619,7 +627,6 @@ export default function PatrimonioEditor({
       setEtapaSalvando("");
     }
   }
-
 
   function escolherImagem(e) {
     const arquivo = e.target.files?.[0];
@@ -905,687 +912,684 @@ export default function PatrimonioEditor({
           </p>
         )}
 
-          <div className="admin-form-grid">
-            <label className="admin-form-col-2">
-              Nome
-              <input
-                required
-                value={formulario.nome}
-                onChange={(e) => atualizar("nome", e.target.value)}
-              />
-            </label>
-
-            <label>
-              Categoria
-              <select
-                required
-                value={formulario.categoriaId}
-                onChange={(e) => trocarCategoriaPrincipal(e.target.value)}
-              >
-                {categorias.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nome}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <fieldset className="admin-form-col-2 patrimonio-editor-situacao">
-              <legend>Situação</legend>
-              <div className="admin-form-grid">
-                <label>
-                  Conservação
-                  <select
-                    value={formulario.situacao}
-                    onChange={(e) => atualizar("situacao", e.target.value)}
-                  >
-                    {SITUACOES.map((sit) => (
-                      <option key={sit.valor} value={sit.valor}>
-                        {sit.rotulo}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label>
-                  Visitação
-                  <select
-                    value={formulario.statusVisitacao}
-                    onChange={(e) => atualizar("statusVisitacao", e.target.value)}
-                  >
-                    {STATUS_VISITACAO.map(({ valor, rotulo }) => (
-                      <option key={valor} value={valor}>{rotulo}</option>
-                    ))}
-                  </select>
-                </label>
-                {restricaoVisitacao(formulario.statusVisitacao) && (
-                  <>
-                    <label className="admin-form-col-2">
-                      Motivo da restrição
-                      <textarea
-                        rows={3}
-                        maxLength={2000}
-                        value={formulario.motivoRestricao}
-                        onChange={(e) => atualizar("motivoRestricao", e.target.value)}
-                      />
-                    </label>
-                    <label>
-                      Previsão de reabertura
-                      <input
-                        type="date"
-                        min="0001-01-01"
-                        max="9999-12-31"
-                        value={formulario.previsaoReabertura}
-                        onChange={(e) => atualizar("previsaoReabertura", e.target.value)}
-                      />
-                    </label>
-                    <p className="admin-ajuda admin-form-col-2">
-                      Motivo e previsão são opcionais. A previsão não altera a
-                      visitação automaticamente.
-                    </p>
-                  </>
-                )}
-              </div>
-            </fieldset>
-
-            <OrganizacaoEditorial
-              key={editandoId}
-              formulario={formulario}
-              atualizar={atualizar}
-              onBusyChange={setSalvandoRegiao}
-              onDirtyChange={setRegiaoSuja}
-              podeCriarRegiao={eAdmin}
+        <div className="admin-form-grid">
+          <label className="admin-form-col-2">
+            Nome
+            <input
+              required
+              value={formulario.nome}
+              onChange={(e) => atualizar("nome", e.target.value)}
             />
-            <fieldset className="admin-form-col-2 admin-chips">
-              <legend className="admin-chips-legenda">
-                <span>Categorias adicionais</span>
-                <span className="admin-chips-contador">
-                  {formulario.categoriasAdicionais.length}/
-                  {MAX_CATEGORIAS_ADICIONAIS}
-                </span>
-              </legend>
-              <p className="admin-chips-ajuda">
-                O bem também aparece nesses filtros.
-              </p>
-              <div className="admin-chips-lista">
-                {categorias
-                  .filter((c) => c.id !== formulario.categoriaId)
-                  .map((c) => {
-                    const marcada = formulario.categoriasAdicionais.includes(
-                      c.id,
-                    );
-                    const bloqueada =
-                      !marcada &&
-                      formulario.categoriasAdicionais.length >=
-                        MAX_CATEGORIAS_ADICIONAIS;
+          </label>
 
-                    return (
-                      <label
-                        key={c.id}
-                        className="admin-chip"
-                        data-cat={c.slug}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={marcada}
-                          disabled={bloqueada}
-                          onChange={() => alternarCategoriaAdicional(c.id)}
-                        />
-                        <span className="admin-chip-marca" aria-hidden="true">
-                          {marcada && (
-                            <CheckIcon width={12} height={12} strokeWidth={3} />
-                          )}
-                        </span>
-                        {c.nome}
-                      </label>
-                    );
-                  })}
-              </div>
-            </fieldset>
+          <label>
+            Categoria
+            <select
+              required
+              value={formulario.categoriaId}
+              onChange={(e) => trocarCategoriaPrincipal(e.target.value)}
+            >
+              {categorias.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nome}
+                </option>
+              ))}
+            </select>
+          </label>
 
-            <label>
-              Bairro
-              <input
-                required
-                value={formulario.bairro}
-                onChange={(e) => atualizar("bairro", e.target.value)}
-              />
-            </label>
-
-            <label htmlFor="patrimonio-raio-protecao">
-              Raio de proteção do entorno (m)
-              <input
-                id="patrimonio-raio-protecao"
-                aria-label="Raio de proteção do entorno (m)"
-                type="text"
-                inputMode="decimal"
-                aria-describedby="patrimonio-raio-protecao-ajuda"
-                value={formulario.raioProtecaoEntornoMetros}
-                onChange={(e) => atualizar("raioProtecaoEntornoMetros", e.target.value)}
-              />
-              <span id="patrimonio-raio-protecao-ajuda" className="admin-ajuda">
-                Preencha apenas se o raio estiver definido em documento oficial.
-              </span>
-            </label>
-
-            <label htmlFor="patrimonio-cep">
-              CEP
-              <input
-                required
-                inputMode="numeric"
-                autoComplete="postal-code"
-                id="patrimonio-cep"
-                aria-label="CEP"
-                aria-describedby={
-                  feedbackCep ? "patrimonio-cep-feedback" : undefined
-                }
-                maxLength={9}
-                placeholder="00000-000"
-                value={formulario.cep}
-                onChange={(e) => atualizar("cep", formatarCep(e.target.value))}
-              />
-              {feedbackCep && (
-                <span
-                  id="patrimonio-cep-feedback"
-                  className="admin-ajuda"
-                  role="status"
+          <fieldset className="admin-form-col-2 patrimonio-editor-situacao">
+            <legend>Situação</legend>
+            <div className="admin-form-grid">
+              <label>
+                Conservação
+                <select
+                  value={formulario.situacao}
+                  onChange={(e) => atualizar("situacao", e.target.value)}
                 >
-                  {feedbackCep}
-                </span>
+                  {SITUACOES.map((sit) => (
+                    <option key={sit.valor} value={sit.valor}>
+                      {sit.rotulo}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Visitação
+                <select
+                  value={formulario.statusVisitacao}
+                  onChange={(e) => atualizar("statusVisitacao", e.target.value)}
+                >
+                  {STATUS_VISITACAO.map(({ valor, rotulo }) => (
+                    <option key={valor} value={valor}>
+                      {rotulo}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {restricaoVisitacao(formulario.statusVisitacao) && (
+                <>
+                  <label className="admin-form-col-2">
+                    Motivo da restrição
+                    <textarea
+                      rows={3}
+                      maxLength={2000}
+                      value={formulario.motivoRestricao}
+                      onChange={(e) =>
+                        atualizar("motivoRestricao", e.target.value)
+                      }
+                    />
+                  </label>
+                  <label>
+                    Previsão de reabertura
+                    <input
+                      type="date"
+                      min="0001-01-01"
+                      max="9999-12-31"
+                      value={formulario.previsaoReabertura}
+                      onChange={(e) =>
+                        atualizar("previsaoReabertura", e.target.value)
+                      }
+                    />
+                  </label>
+                  <p className="admin-ajuda admin-form-col-2">
+                    Motivo e previsão são opcionais. A previsão não altera a
+                    visitação automaticamente.
+                  </p>
+                </>
               )}
-            </label>
+            </div>
+          </fieldset>
 
-            <label>
-              Endereço
-              <input
-                required
-                autoComplete="street-address"
-                placeholder="Rua, avenida, praça..."
-                value={formulario.endereco}
-                onChange={(e) => atualizar("endereco", e.target.value)}
-              />
-            </label>
+          <OrganizacaoEditorial
+            key={editandoId}
+            formulario={formulario}
+            atualizar={atualizar}
+            onBusyChange={setSalvandoRegiao}
+            onDirtyChange={setRegiaoSuja}
+            podeCriarRegiao={eAdmin}
+          />
+          <fieldset className="admin-form-col-2 admin-chips">
+            <legend className="admin-chips-legenda">
+              <span>Categorias adicionais</span>
+              <span className="admin-chips-contador">
+                {formulario.categoriasAdicionais.length}/
+                {MAX_CATEGORIAS_ADICIONAIS}
+              </span>
+            </legend>
+            <p className="admin-chips-ajuda">
+              O bem também aparece nesses filtros.
+            </p>
+            <div className="admin-chips-lista">
+              {categorias
+                .filter((c) => c.id !== formulario.categoriaId)
+                .map((c) => {
+                  const marcada = formulario.categoriasAdicionais.includes(
+                    c.id,
+                  );
+                  const bloqueada =
+                    !marcada &&
+                    formulario.categoriasAdicionais.length >=
+                      MAX_CATEGORIAS_ADICIONAIS;
 
-            <label>
-              Número
-              <input
-                placeholder="Deixe em branco se for s/n"
-                value={formulario.numero}
-                onChange={(e) => atualizar("numero", e.target.value)}
-              />
-            </label>
+                  return (
+                    <label key={c.id} className="admin-chip" data-cat={c.slug}>
+                      <input
+                        type="checkbox"
+                        checked={marcada}
+                        disabled={bloqueada}
+                        onChange={() => alternarCategoriaAdicional(c.id)}
+                      />
+                      <span className="admin-chip-marca" aria-hidden="true">
+                        {marcada && (
+                          <CheckIcon width={12} height={12} strokeWidth={3} />
+                        )}
+                      </span>
+                      {c.nome}
+                    </label>
+                  );
+                })}
+            </div>
+          </fieldset>
 
-            <label>
-              Complemento
-              <input
-                value={formulario.complemento}
-                onChange={(e) => atualizar("complemento", e.target.value)}
-              />
-            </label>
+          <label>
+            Bairro
+            <input
+              required
+              value={formulario.bairro}
+              onChange={(e) => atualizar("bairro", e.target.value)}
+            />
+          </label>
 
-            <label>
-              Cidade
-              <input
-                required
-                autoComplete="address-level2"
-                maxLength={100}
-                value={formulario.cidade}
-                onChange={(e) => atualizar("cidade", e.target.value)}
-              />
-            </label>
+          <label htmlFor="patrimonio-raio-protecao">
+            Raio de proteção do entorno (m)
+            <input
+              id="patrimonio-raio-protecao"
+              aria-label="Raio de proteção do entorno (m)"
+              type="text"
+              inputMode="decimal"
+              aria-describedby="patrimonio-raio-protecao-ajuda"
+              value={formulario.raioProtecaoEntornoMetros}
+              onChange={(e) =>
+                atualizar("raioProtecaoEntornoMetros", e.target.value)
+              }
+            />
+            <span id="patrimonio-raio-protecao-ajuda" className="admin-ajuda">
+              Preencha apenas se o raio estiver definido em documento oficial.
+            </span>
+          </label>
 
-            <label>
-              UF
-              <input
-                required
-                autoComplete="address-level1"
-                minLength={2}
-                maxLength={2}
-                pattern="[A-Za-z]{2}"
-                value={formulario.uf}
-                onChange={(e) => atualizar("uf", e.target.value.toUpperCase())}
-              />
-            </label>
+          <label htmlFor="patrimonio-cep">
+            CEP
+            <input
+              required
+              inputMode="numeric"
+              autoComplete="postal-code"
+              id="patrimonio-cep"
+              aria-label="CEP"
+              aria-describedby={
+                feedbackCep ? "patrimonio-cep-feedback" : undefined
+              }
+              maxLength={9}
+              placeholder="00000-000"
+              value={formulario.cep}
+              onChange={(e) => atualizar("cep", formatarCep(e.target.value))}
+            />
+            {feedbackCep && (
+              <span
+                id="patrimonio-cep-feedback"
+                className="admin-ajuda"
+                role="status"
+              >
+                {feedbackCep}
+              </span>
+            )}
+          </label>
 
+          <label>
+            Endereço
+            <input
+              required
+              autoComplete="street-address"
+              placeholder="Rua, avenida, praça..."
+              value={formulario.endereco}
+              onChange={(e) => atualizar("endereco", e.target.value)}
+            />
+          </label>
+
+          <label>
+            Número
+            <input
+              placeholder="Deixe em branco se for s/n"
+              value={formulario.numero}
+              onChange={(e) => atualizar("numero", e.target.value)}
+            />
+          </label>
+
+          <label>
+            Complemento
+            <input
+              value={formulario.complemento}
+              onChange={(e) => atualizar("complemento", e.target.value)}
+            />
+          </label>
+
+          <label>
+            Cidade
+            <input
+              required
+              autoComplete="address-level2"
+              maxLength={100}
+              value={formulario.cidade}
+              onChange={(e) => atualizar("cidade", e.target.value)}
+            />
+          </label>
+
+          <label>
+            UF
+            <input
+              required
+              autoComplete="address-level1"
+              minLength={2}
+              maxLength={2}
+              pattern="[A-Za-z]{2}"
+              value={formulario.uf}
+              onChange={(e) => atualizar("uf", e.target.value.toUpperCase())}
+            />
+          </label>
+
+          <p className="admin-ajuda admin-form-col-2">
+            <MapPinIcon width={16} height={16} />
+            <span>
+              Cidade: {formulario.cidade} — {formulario.uf}. A posição no mapa é
+              calculada automaticamente a partir do endereço quando você salva;
+              não precisa informar latitude nem longitude.
+              {GEOCODING_EM_MODO_DEMO &&
+                " (Geocodificação desligada: o patrimônio é salvo SEM coordenadas e não aparece no mapa até ela ser ativada. Se você mudar o endereço de um patrimônio já cadastrado, a posição antiga é removida.)"}
+            </span>
+          </p>
+
+          {/* ----- Imagens: envio, listagem e remoção ----- */}
+          {editandoId === "novo" ? (
             <p className="admin-ajuda admin-form-col-2">
-              <MapPinIcon width={16} height={16} />
+              <PhotoIcon width={16} height={16} />
               <span>
-                Cidade: {formulario.cidade} — {formulario.uf}. A posição no mapa
-                é calculada automaticamente a partir do endereço quando você
-                salva; não precisa informar latitude nem longitude.
-                {GEOCODING_EM_MODO_DEMO &&
-                  " (Geocodificação desligada: o patrimônio é salvo SEM coordenadas e não aparece no mapa até ela ser ativada. Se você mudar o endereço de um patrimônio já cadastrado, a posição antiga é removida.)"}
+                As imagens são enviadas logo depois de salvar: o patrimônio é
+                criado como rascunho e o formulário continua aberto para o
+                envio.
               </span>
             </p>
+          ) : (
+            <div className="admin-form-col-2 admin-upload admin-imagens">
+              <span className="admin-upload-rotulo">Imagens</span>
 
-            {/* ----- Imagens: envio, listagem e remoção ----- */}
-            {editandoId === "novo" ? (
-              <p className="admin-ajuda admin-form-col-2">
-                <PhotoIcon width={16} height={16} />
-                <span>
-                  As imagens são enviadas logo depois de salvar: o patrimônio é
-                  criado como rascunho e o formulário continua aberto para o
-                  envio.
+              {imagens.length === 0 ? (
+                <p className="admin-ajuda">Nenhuma imagem enviada ainda.</p>
+              ) : (
+                <ul
+                  className="admin-imagens-lista"
+                  aria-label="Imagens do patrimônio"
+                >
+                  {imagens.map((img) => (
+                    <li key={img.id} className="admin-imagem-item">
+                      <img
+                        src={img.url}
+                        alt={img.textoAlternativo || ""}
+                        loading="lazy"
+                      />
+                      <div className="admin-imagem-rodape">
+                        {img.principal ? (
+                          <span className="admin-status admin-status--PUBLICADO">
+                            Capa
+                          </span>
+                        ) : (
+                          <span />
+                        )}
+
+                        {eAdmin && (
+                          <button
+                            type="button"
+                            className="admin-upload-remover"
+                            aria-label={`Remover imagem: ${img.textoAlternativo || "sem descrição"}`}
+                            title="Remover imagem"
+                            disabled={ocupado}
+                            onClick={() => removerImagem(img)}
+                          >
+                            {removendoImagemId === img.id ? (
+                              <ArrowPathIcon
+                                width={16}
+                                height={16}
+                                className="icon-spin"
+                              />
+                            ) : (
+                              <TrashIcon width={16} height={16} />
+                            )}
+                          </button>
+                        )}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              <div className="admin-upload-linha admin-upload-bloco">
+                <input
+                  ref={inputImagemRef}
+                  type="file"
+                  accept={adminApi.TIPOS_IMAGEM_ACEITOS.join(",")}
+                  hidden
+                  onChange={escolherImagem}
+                />
+
+                <button
+                  type="button"
+                  className="btn-outline"
+                  disabled={ocupado}
+                  onClick={() => inputImagemRef.current?.click()}
+                >
+                  <PhotoIcon width={16} height={16} />
+                  {imagemSelecionada ? "Trocar imagem" : "Escolher imagem"}
+                </button>
+
+                <span className="admin-upload-nome">
+                  {imagemSelecionada?.name ||
+                    "JPG, PNG, WEBP ou GIF, até 10 MB"}
                 </span>
-              </p>
-            ) : (
-              <div className="admin-form-col-2 admin-upload admin-imagens">
-                <span className="admin-upload-rotulo">Imagens</span>
 
-                {imagens.length === 0 ? (
-                  <p className="admin-ajuda">Nenhuma imagem enviada ainda.</p>
-                ) : (
-                  <ul
-                    className="admin-imagens-lista"
-                    aria-label="Imagens do patrimônio"
+                {imagemSelecionada && !enviandoImagem && (
+                  <button
+                    type="button"
+                    className="admin-upload-remover"
+                    aria-label="Descartar imagem escolhida"
+                    onClick={limparSelecaoImagem}
                   >
-                    {imagens.map((img) => (
-                      <li key={img.id} className="admin-imagem-item">
-                        <img
-                          src={img.url}
-                          alt={img.textoAlternativo || ""}
-                          loading="lazy"
-                        />
-                        <div className="admin-imagem-rodape">
-                          {img.principal ? (
-                            <span className="admin-status admin-status--PUBLICADO">
-                              Capa
-                            </span>
-                          ) : (
-                            <span />
-                          )}
-
-                          {eAdmin && (
-                            <button
-                              type="button"
-                              className="admin-upload-remover"
-                              aria-label={`Remover imagem: ${img.textoAlternativo || "sem descrição"}`}
-                              title="Remover imagem"
-                              disabled={ocupado}
-                              onClick={() => removerImagem(img)}
-                            >
-                              {removendoImagemId === img.id ? (
-                                <ArrowPathIcon
-                                  width={16}
-                                  height={16}
-                                  className="icon-spin"
-                                />
-                              ) : (
-                                <TrashIcon width={16} height={16} />
-                              )}
-                            </button>
-                          )}
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
+                    <XMarkIcon width={16} height={16} />
+                  </button>
                 )}
+              </div>
 
+              {imagemSelecionada && (
+                <div className="admin-imagem-campos">
+                  <label>
+                    Texto alternativo (descreva a imagem)
+                    <input
+                      maxLength={300}
+                      placeholder="Ex.: Fachada da estação vista da praça"
+                      value={textoAltImagem}
+                      onChange={(e) => setTextoAltImagem(e.target.value)}
+                    />
+                  </label>
+
+                  <label>
+                    Crédito (opcional)
+                    <input
+                      maxLength={200}
+                      value={creditoImagem}
+                      onChange={(e) => setCreditoImagem(e.target.value)}
+                    />
+                  </label>
+
+                  <label className="admin-imagem-capa">
+                    <input
+                      type="checkbox"
+                      checked={imagemCapa}
+                      onChange={(e) => setImagemCapa(e.target.checked)}
+                    />
+                    Usar como imagem de capa
+                  </label>
+
+                  <div>
+                    <button
+                      type="button"
+                      className="btn-solid"
+                      disabled={ocupado}
+                      onClick={enviarImagem}
+                    >
+                      {enviandoImagem ? (
+                        <>
+                          <ArrowPathIcon
+                            width={16}
+                            height={16}
+                            className="icon-spin"
+                          />
+                          Enviando…
+                        </>
+                      ) : (
+                        "Enviar imagem"
+                      )}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {erroImagem && (
+                <p className="admin-form-erro" role="alert">
+                  {erroImagem}
+                </p>
+              )}
+
+              {!eAdmin && imagens.length > 0 && (
+                <p className="admin-aviso-texto">
+                  Somente administradores podem remover imagens.
+                </p>
+              )}
+            </div>
+          )}
+
+          <div className="admin-form-col-2 admin-upload">
+            <label
+              htmlFor="patrimonio-descricao"
+              className="admin-upload-rotulo"
+            >
+              Descrição
+            </label>
+            <textarea
+              id="patrimonio-descricao"
+              rows={6}
+              maxLength={LIMITE_DESCRICAO}
+              placeholder="Escreva a descrição completa do patrimônio."
+              value={formulario.descricao}
+              onChange={(e) => atualizar("descricao", e.target.value)}
+            />
+            <div className="admin-resumo-contador">
+              {formulario.descricao.length}/{LIMITE_DESCRICAO}
+            </div>
+          </div>
+
+          {/* ----- Resumo manual ----- */}
+          <div className="admin-form-col-2 admin-upload">
+            <label htmlFor="patrimonio-resumo" className="admin-upload-rotulo">
+              Resumo
+            </label>
+            <textarea
+              id="patrimonio-resumo"
+              rows={4}
+              maxLength={LIMITE_RESUMO}
+              placeholder="Escreva um resumo curto do patrimônio."
+              value={formulario.descricaoResumida}
+              onChange={(e) => atualizar("descricaoResumida", e.target.value)}
+            />
+            <div className="admin-resumo-contador">
+              {formulario.descricaoResumida.length}/{LIMITE_RESUMO}
+            </div>
+            <p className="admin-aviso-texto">
+              Se o texto vier de uma fonte (livro, site, documento), anexe a
+              referência logo abaixo ou cite-a ao final do resumo.
+            </p>
+          </div>
+
+          {/* ----- Referência do texto: arquivo (PDF, Word...) ou link (Drive, site) ----- */}
+          {editandoId === "novo" ? (
+            <p className="admin-ajuda admin-form-col-2">
+              <PaperClipIcon width={16} height={16} />
+              <span>
+                A referência do texto (arquivo ou link) é anexada logo depois de
+                salvar, igual às imagens.
+              </span>
+            </p>
+          ) : (
+            <div className="admin-form-col-2 admin-upload admin-refs">
+              <span className="admin-upload-rotulo">
+                Referência do texto (opcional)
+              </span>
+
+              {referencias.length === 0 ? (
+                <p className="admin-ajuda">Nenhuma referência anexada ainda.</p>
+              ) : (
+                <ul
+                  className="admin-refs-lista"
+                  aria-label="Referências do patrimônio"
+                >
+                  {referencias.map((ref) => {
+                    const Icone =
+                      ref.tipo === "LINK" ? LinkIcon : DocumentTextIcon;
+                    const rotulo =
+                      ref.descricao || ref.nomeArquivo || ref.nome || ref.url;
+
+                    return (
+                      <li key={ref.id} className="admin-ref-item">
+                        <Icone width={18} height={18} aria-hidden="true" />
+                        {ref.url ? (
+                          <a
+                            href={ref.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            {rotulo}
+                          </a>
+                        ) : (
+                          <span>{rotulo}</span>
+                        )}
+
+                        {eAdmin && (
+                          <button
+                            type="button"
+                            className="admin-upload-remover"
+                            aria-label={`Remover referência: ${rotulo}`}
+                            title="Remover referência"
+                            disabled={ocupado}
+                            onClick={() => removerReferencia(ref)}
+                          >
+                            {removendoRefId === ref.id ? (
+                              <ArrowPathIcon
+                                width={16}
+                                height={16}
+                                className="icon-spin"
+                              />
+                            ) : (
+                              <TrashIcon width={16} height={16} />
+                            )}
+                          </button>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+
+              <div
+                className="admin-segmentado"
+                role="tablist"
+                aria-label="Tipo de referência"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={refModo === "arquivo"}
+                  onClick={() => trocarModoReferencia("arquivo")}
+                >
+                  <PaperClipIcon width={15} height={15} />
+                  Anexar arquivo
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={refModo === "link"}
+                  onClick={() => trocarModoReferencia("link")}
+                >
+                  <LinkIcon width={15} height={15} />
+                  Link do Drive ou site
+                </button>
+              </div>
+
+              {refModo === "arquivo" ? (
                 <div className="admin-upload-linha admin-upload-bloco">
                   <input
-                    ref={inputImagemRef}
+                    ref={inputReferenciaRef}
                     type="file"
-                    accept={adminApi.TIPOS_IMAGEM_ACEITOS.join(",")}
+                    accept={referenciasApi.EXTENSOES_REFERENCIA.join(",")}
                     hidden
-                    onChange={escolherImagem}
+                    onChange={escolherArquivoReferencia}
                   />
 
                   <button
                     type="button"
                     className="btn-outline"
                     disabled={ocupado}
-                    onClick={() => inputImagemRef.current?.click()}
+                    onClick={() => inputReferenciaRef.current?.click()}
                   >
-                    <PhotoIcon width={16} height={16} />
-                    {imagemSelecionada ? "Trocar imagem" : "Escolher imagem"}
+                    <PaperClipIcon width={16} height={16} />
+                    {refArquivo ? "Trocar arquivo" : "Escolher arquivo"}
                   </button>
 
                   <span className="admin-upload-nome">
-                    {imagemSelecionada?.name ||
-                      "JPG, PNG, WEBP ou GIF, até 10 MB"}
+                    {refArquivo?.name ||
+                      `PDF, Word, TXT ou MD, até ${referenciasApi.TAMANHO_MAX_REFERENCIA_MB} MB`}
                   </span>
 
-                  {imagemSelecionada && !enviandoImagem && (
+                  {refArquivo && !enviandoRef && (
                     <button
                       type="button"
                       className="admin-upload-remover"
-                      aria-label="Descartar imagem escolhida"
-                      onClick={limparSelecaoImagem}
+                      aria-label="Descartar arquivo escolhido"
+                      onClick={() => setRefArquivo(null)}
                     >
                       <XMarkIcon width={16} height={16} />
                     </button>
                   )}
                 </div>
+              ) : (
+                <label className="admin-refs-campo">
+                  Link (Google Drive, site ou outro)
+                  <input
+                    type="url"
+                    inputMode="url"
+                    placeholder="https://drive.google.com/..."
+                    value={refLink}
+                    onChange={(e) => {
+                      setRefLink(e.target.value);
+                      setErroRef(null);
+                    }}
+                  />
+                </label>
+              )}
 
-                {imagemSelecionada && (
-                  <div className="admin-imagem-campos">
-                    <label>
-                      Texto alternativo (descreva a imagem)
-                      <input
-                        maxLength={300}
-                        placeholder="Ex.: Fachada da estação vista da praça"
-                        value={textoAltImagem}
-                        onChange={(e) => setTextoAltImagem(e.target.value)}
-                      />
-                    </label>
-
-                    <label>
-                      Crédito (opcional)
-                      <input
-                        maxLength={200}
-                        value={creditoImagem}
-                        onChange={(e) => setCreditoImagem(e.target.value)}
-                      />
-                    </label>
-
-                    <label className="admin-imagem-capa">
-                      <input
-                        type="checkbox"
-                        checked={imagemCapa}
-                        onChange={(e) => setImagemCapa(e.target.checked)}
-                      />
-                      Usar como imagem de capa
-                    </label>
-
-                    <div>
-                      <button
-                        type="button"
-                        className="btn-solid"
-                        disabled={ocupado}
-                        onClick={enviarImagem}
-                      >
-                        {enviandoImagem ? (
-                          <>
-                            <ArrowPathIcon
-                              width={16}
-                              height={16}
-                              className="icon-spin"
-                            />
-                            Enviando…
-                          </>
-                        ) : (
-                          "Enviar imagem"
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {erroImagem && (
-                  <p className="admin-form-erro" role="alert">
-                    {erroImagem}
-                  </p>
-                )}
-
-                {!eAdmin && imagens.length > 0 && (
-                  <p className="admin-aviso-texto">
-                    Somente administradores podem remover imagens.
-                  </p>
-                )}
-              </div>
-            )}
-
-            <div className="admin-form-col-2 admin-upload">
-              <label
-                htmlFor="patrimonio-descricao"
-                className="admin-upload-rotulo"
-              >
-                Descrição
-              </label>
-              <textarea
-                id="patrimonio-descricao"
-                rows={6}
-                maxLength={LIMITE_DESCRICAO}
-                placeholder="Escreva a descrição completa do patrimônio."
-                value={formulario.descricao}
-                onChange={(e) => atualizar("descricao", e.target.value)}
-              />
-              <div className="admin-resumo-contador">
-                {formulario.descricao.length}/{LIMITE_DESCRICAO}
-              </div>
-            </div>
-
-            {/* ----- Resumo manual ----- */}
-            <div className="admin-form-col-2 admin-upload">
-              <label
-                htmlFor="patrimonio-resumo"
-                className="admin-upload-rotulo"
-              >
-                Resumo
-              </label>
-              <textarea
-                id="patrimonio-resumo"
-                rows={4}
-                maxLength={LIMITE_RESUMO}
-                placeholder="Escreva um resumo curto do patrimônio."
-                value={formulario.descricaoResumida}
-                onChange={(e) => atualizar("descricaoResumida", e.target.value)}
-              />
-              <div className="admin-resumo-contador">
-                {formulario.descricaoResumida.length}/{LIMITE_RESUMO}
-              </div>
-              <p className="admin-aviso-texto">
-                Se o texto vier de uma fonte (livro, site, documento), anexe a
-                referência logo abaixo ou cite-a ao final do resumo.
-              </p>
-            </div>
-
-            {/* ----- Referência do texto: arquivo (PDF, Word...) ou link (Drive, site) ----- */}
-            {editandoId === "novo" ? (
-              <p className="admin-ajuda admin-form-col-2">
-                <PaperClipIcon width={16} height={16} />
-                <span>
-                  A referência do texto (arquivo ou link) é anexada logo depois
-                  de salvar, igual às imagens.
-                </span>
-              </p>
-            ) : (
-              <div className="admin-form-col-2 admin-upload admin-refs">
-                <span className="admin-upload-rotulo">
-                  Referência do texto (opcional)
-                </span>
-
-                {referencias.length === 0 ? (
-                  <p className="admin-ajuda">
-                    Nenhuma referência anexada ainda.
-                  </p>
-                ) : (
-                  <ul
-                    className="admin-refs-lista"
-                    aria-label="Referências do patrimônio"
-                  >
-                    {referencias.map((ref) => {
-                      const Icone =
-                        ref.tipo === "LINK" ? LinkIcon : DocumentTextIcon;
-                      const rotulo =
-                        ref.descricao || ref.nomeArquivo || ref.nome || ref.url;
-
-                      return (
-                        <li key={ref.id} className="admin-ref-item">
-                          <Icone width={18} height={18} aria-hidden="true" />
-                          {ref.url ? (
-                            <a
-                              href={ref.url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
-                              {rotulo}
-                            </a>
-                          ) : (
-                            <span>{rotulo}</span>
-                          )}
-
-                          {eAdmin && (
-                            <button
-                              type="button"
-                              className="admin-upload-remover"
-                              aria-label={`Remover referência: ${rotulo}`}
-                              title="Remover referência"
-                              disabled={ocupado}
-                              onClick={() => removerReferencia(ref)}
-                            >
-                              {removendoRefId === ref.id ? (
-                                <ArrowPathIcon
-                                  width={16}
-                                  height={16}
-                                  className="icon-spin"
-                                />
-                              ) : (
-                                <TrashIcon width={16} height={16} />
-                              )}
-                            </button>
-                          )}
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-
-                <div
-                  className="admin-segmentado"
-                  role="tablist"
-                  aria-label="Tipo de referência"
-                >
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={refModo === "arquivo"}
-                    onClick={() => trocarModoReferencia("arquivo")}
-                  >
-                    <PaperClipIcon width={15} height={15} />
-                    Anexar arquivo
-                  </button>
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected={refModo === "link"}
-                    onClick={() => trocarModoReferencia("link")}
-                  >
-                    <LinkIcon width={15} height={15} />
-                    Link do Drive ou site
-                  </button>
-                </div>
-
-                {refModo === "arquivo" ? (
-                  <div className="admin-upload-linha admin-upload-bloco">
+              {referenciaPronta && (
+                <div className="admin-imagem-campos">
+                  <label>
+                    Como citar (opcional)
                     <input
-                      ref={inputReferenciaRef}
-                      type="file"
-                      accept={referenciasApi.EXTENSOES_REFERENCIA.join(",")}
-                      hidden
-                      onChange={escolherArquivoReferencia}
-                    />
-
-                    <button
-                      type="button"
-                      className="btn-outline"
-                      disabled={ocupado}
-                      onClick={() => inputReferenciaRef.current?.click()}
-                    >
-                      <PaperClipIcon width={16} height={16} />
-                      {refArquivo ? "Trocar arquivo" : "Escolher arquivo"}
-                    </button>
-
-                    <span className="admin-upload-nome">
-                      {refArquivo?.name ||
-                        `PDF, Word, TXT ou MD, até ${referenciasApi.TAMANHO_MAX_REFERENCIA_MB} MB`}
-                    </span>
-
-                    {refArquivo && !enviandoRef && (
-                      <button
-                        type="button"
-                        className="admin-upload-remover"
-                        aria-label="Descartar arquivo escolhido"
-                        onClick={() => setRefArquivo(null)}
-                      >
-                        <XMarkIcon width={16} height={16} />
-                      </button>
-                    )}
-                  </div>
-                ) : (
-                  <label className="admin-refs-campo">
-                    Link (Google Drive, site ou outro)
-                    <input
-                      type="url"
-                      inputMode="url"
-                      placeholder="https://drive.google.com/..."
-                      value={refLink}
-                      onChange={(e) => {
-                        setRefLink(e.target.value);
-                        setErroRef(null);
-                      }}
+                      maxLength={300}
+                      placeholder="Ex.: Prefeitura de Guarulhos, Inventário do Patrimônio, 2024"
+                      value={refDescricao}
+                      onChange={(e) => setRefDescricao(e.target.value)}
                     />
                   </label>
-                )}
 
-                {referenciaPronta && (
-                  <div className="admin-imagem-campos">
-                    <label>
-                      Como citar (opcional)
-                      <input
-                        maxLength={300}
-                        placeholder="Ex.: Prefeitura de Guarulhos, Inventário do Patrimônio, 2024"
-                        value={refDescricao}
-                        onChange={(e) => setRefDescricao(e.target.value)}
-                      />
-                    </label>
-
-                    <div>
-                      <button
-                        type="button"
-                        className="btn-solid"
-                        disabled={ocupado}
-                        onClick={enviarReferencia}
-                      >
-                        {enviandoRef ? (
-                          <>
-                            <ArrowPathIcon
-                              width={16}
-                              height={16}
-                              className="icon-spin"
-                            />
-                            Anexando…
-                          </>
-                        ) : (
-                          "Adicionar referência"
-                        )}
-                      </button>
-                    </div>
+                  <div>
+                    <button
+                      type="button"
+                      className="btn-solid"
+                      disabled={ocupado}
+                      onClick={enviarReferencia}
+                    >
+                      {enviandoRef ? (
+                        <>
+                          <ArrowPathIcon
+                            width={16}
+                            height={16}
+                            className="icon-spin"
+                          />
+                          Anexando…
+                        </>
+                      ) : (
+                        "Adicionar referência"
+                      )}
+                    </button>
                   </div>
-                )}
+                </div>
+              )}
 
-                {erroRef && (
-                  <p className="admin-form-erro" role="alert">
-                    {erroRef}
-                  </p>
-                )}
+              {erroRef && (
+                <p className="admin-form-erro" role="alert">
+                  {erroRef}
+                </p>
+              )}
 
-                {!eAdmin && referencias.length > 0 && (
-                  <p className="admin-aviso-texto">
-                    Somente administradores podem remover referências.
-                  </p>
-                )}
-              </div>
-            )}
-            <label className="admin-form-col-2">
-              História (opcional)
-              <textarea
-                rows={5}
-                value={formulario.historia}
-                onChange={(e) => atualizar("historia", e.target.value)}
-              />
-            </label>
+              {!eAdmin && referencias.length > 0 && (
+                <p className="admin-aviso-texto">
+                  Somente administradores podem remover referências.
+                </p>
+              )}
+            </div>
+          )}
+          <label className="admin-form-col-2">
+            História (opcional)
+            <textarea
+              rows={5}
+              value={formulario.historia}
+              onChange={(e) => atualizar("historia", e.target.value)}
+            />
+          </label>
 
-            <label className="admin-form-col-2">
-              Importância cultural (opcional)
-              <textarea
-                rows={4}
-                value={formulario.importanciaCultural}
-                onChange={(e) =>
-                  atualizar("importanciaCultural", e.target.value)
-                }
-              />
-            </label>
-          </div>
+          <label className="admin-form-col-2">
+            Importância cultural (opcional)
+            <textarea
+              rows={4}
+              value={formulario.importanciaCultural}
+              onChange={(e) => atualizar("importanciaCultural", e.target.value)}
+            />
+          </label>
+        </div>
 
         {erroFormulario && (
           <p className="admin-form-erro" role="alert">

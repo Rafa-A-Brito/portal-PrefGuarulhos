@@ -9,7 +9,10 @@ export const STATUS_VISITACAO = [
 export function restricaoVisitacao(status) {
   switch (status) {
     case "TEMPORARIAMENTE_FECHADO":
-      return { selo: "Fechado", aviso: "Temporariamente fechado para visitação" };
+      return {
+        selo: "Fechado",
+        aviso: "Temporariamente fechado para visitação",
+      };
     case "ACESSO_PARCIAL":
       return { selo: "Acesso parcial", aviso: "Acesso parcial" };
     case "SEM_VISITACAO_PUBLICA":

@@ -28,7 +28,19 @@ export default function RotaProtegida({ permissoes }) {
   if (!autenticado) {
     // O "state: { from }" guarda pra onde a pessoa ia, pra devolver ela
     // pra lá depois que fizer login com sucesso.
-    return <Navigate to={motivoSaida === "senhaAlterada" ? "/admin/login?senhaAlterada=1" : motivoSaida === "expirou" ? "/admin/login?expirou=1" : "/admin/login"} replace state={{ from: location }} />;
+    return (
+      <Navigate
+        to={
+          motivoSaida === "senhaAlterada"
+            ? "/admin/login?senhaAlterada=1"
+            : motivoSaida === "expirou"
+              ? "/admin/login?expirou=1"
+              : "/admin/login"
+        }
+        replace
+        state={{ from: location }}
+      />
+    );
   }
 
   if (permissoes && !permissoes.includes(usuario?.perfil)) {
@@ -38,7 +50,10 @@ export default function RotaProtegida({ permissoes }) {
     // ficaria presa num loop de redirecionamentos.
     return (
       <div className="empty-state">
-        <p>Sua conta ({usuario?.perfil}) não tem permissão para acessar essa área.</p>
+        <p>
+          Sua conta ({usuario?.perfil}) não tem permissão para acessar essa
+          área.
+        </p>
         <Link to="/" className="btn-outline">
           Voltar para o site
         </Link>

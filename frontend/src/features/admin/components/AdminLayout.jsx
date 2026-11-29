@@ -116,7 +116,11 @@ export default function AdminLayout() {
                 Histórico de alterações
               </NavLink>
               <NavLink to="/admin/feedback" className={classeAtiva}>
-                <ChatBubbleLeftRightIcon width={18} height={18} aria-hidden="true" />
+                <ChatBubbleLeftRightIcon
+                  width={18}
+                  height={18}
+                  aria-hidden="true"
+                />
                 Feedback do portal
               </NavLink>
             </section>

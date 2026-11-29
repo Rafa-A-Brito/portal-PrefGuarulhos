@@ -19,14 +19,52 @@
   border-radius: 12px;
   background: #fff;
 }
-.admin-regioes-info h2 { font-size: 1rem; margin: 0 0 .5rem; color: var(--ink); }
-.admin-regioes-info p { font-size: .875rem; color: var(--ink-soft); margin: .4rem 0 0; line-height: 1.6; }
-.admin-regioes-status { display: inline-block; padding: .1rem .55rem; margin-right: .4rem; border-radius: 6px; background: #edf4ef; color: #285639; font-weight: 600; font-size: .8rem; }
-.admin-regioes-status[data-ativo="false"] { background: #f0f0f4; color: #505466; }
-.admin-regioes-toolbar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
-.admin-regioes-toolbar .admin-regioes-acoes, .admin-regioes-toolbar .admin-regioes-busca { margin: 0; }
-.admin-regioes-busca { flex: 1 1 280px; }
-.admin-regioes-busca label { flex: 1; font-size: .85rem; font-weight: 600; color: var(--ink-soft); }
+.admin-regioes-info h2 {
+  font-size: 1rem;
+  margin: 0 0 0.5rem;
+  color: var(--ink);
+}
+.admin-regioes-info p {
+  font-size: 0.875rem;
+  color: var(--ink-soft);
+  margin: 0.4rem 0 0;
+  line-height: 1.6;
+}
+.admin-regioes-status {
+  display: inline-block;
+  padding: 0.1rem 0.55rem;
+  margin-right: 0.4rem;
+  border-radius: 6px;
+  background: #edf4ef;
+  color: #285639;
+  font-weight: 600;
+  font-size: 0.8rem;
+}
+.admin-regioes-status[data-ativo="false"] {
+  background: #f0f0f4;
+  color: #505466;
+}
+.admin-regioes-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.admin-regioes-toolbar .admin-regioes-acoes,
+.admin-regioes-toolbar .admin-regioes-busca {
+  margin: 0;
+}
+.admin-regioes-busca {
+  flex: 1 1 280px;
+}
+.admin-regioes-busca label {
+  flex: 1;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--ink-soft);
+}
 .admin-regioes-acoes,
 .admin-regioes-busca {
   display: flex;
@@ -60,17 +98,31 @@
   background: #fff;
   color: var(--ink);
   font: inherit;
-  font-size: .875rem;
+  font-size: 0.875rem;
 }
-.admin-regioes .btn-solid { background: var(--navy); border-color: var(--navy); color: #fff; }
-.admin-regioes .btn-outline { color: var(--navy); border-color: var(--navy); background: #fff; }
-.admin-regioes .admin-form { padding: 1rem; box-shadow: none; }
-.admin-regioes-campos > button { justify-self: start; margin-bottom: .75rem; }
+.admin-regioes .btn-solid {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+}
+.admin-regioes .btn-outline {
+  color: var(--navy);
+  border-color: var(--navy);
+  background: #fff;
+}
+.admin-regioes .admin-form {
+  padding: 1rem;
+  box-shadow: none;
+}
+.admin-regioes-campos > button {
+  justify-self: start;
+  margin-bottom: 0.75rem;
+}
 .admin-regioes .admin-regioes-check {
   display: flex;
   flex-direction: row;
   align-items: center;
-  gap: .5rem;
+  gap: 0.5rem;
 }
 .admin-regioes button {
   white-space: normal;
@@ -80,7 +132,13 @@
   outline-offset: 3px;
 }
 @media (max-width: 600px) {
-  .admin-regioes-lista li { grid-template-columns: minmax(0, 1fr); }
-  .admin-regioes-lista button { justify-self: start; }
-  .admin-regioes-toolbar { align-items: stretch; }
+  .admin-regioes-lista li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-regioes-lista button {
+    justify-self: start;
+  }
+  .admin-regioes-toolbar {
+    align-items: stretch;
+  }
 }

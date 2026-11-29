@@ -69,12 +69,27 @@ export default function SecoesAcordeao({ secoes }) {
                 aria-controls={painelId}
                 onClick={() => alternar(i)}
               >
-                <SecaoIcon className="acordeao-icone" width={20} height={20} aria-hidden="true" />
+                <SecaoIcon
+                  className="acordeao-icone"
+                  width={20}
+                  height={20}
+                  aria-hidden="true"
+                />
                 <span className="acordeao-rotulo">{secao.titulo}</span>
-                <ChevronRightIcon className="acordeao-chevron" width={20} height={20} aria-hidden="true" />
+                <ChevronRightIcon
+                  className="acordeao-chevron"
+                  width={20}
+                  height={20}
+                  aria-hidden="true"
+                />
               </button>
             </h2>
-            <div id={painelId} className="acordeao-painel" inert={!aberta} aria-hidden={!aberta}>
+            <div
+              id={painelId}
+              className="acordeao-painel"
+              inert={!aberta}
+              aria-hidden={!aberta}
+            >
               <div className="acordeao-painel-miolo">
                 <div className="acordeao-texto">
                   {secao.texto.split("\n\n").map((paragrafo, k) => (

@@ -57,8 +57,12 @@
   flex-shrink: 0;
   color: var(--navy);
 }
-.visitacao-aviso > div { min-width: 0; }
-.visitacao-aviso strong { font-weight: 600; }
+.visitacao-aviso > div {
+  min-width: 0;
+}
+.visitacao-aviso strong {
+  font-weight: 600;
+}
 .visitacao-aviso p {
   margin: 5px 0 0;
   font-size: inherit;

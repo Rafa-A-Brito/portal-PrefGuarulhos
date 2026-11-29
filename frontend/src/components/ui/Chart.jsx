@@ -12,9 +12,18 @@ export function ChartContainer({ config, children, className = "", ...props }) {
   const id = useId();
   return (
     <ChartContext.Provider value={config}>
-      <div data-slot="chart" data-chart={id} className={`${styles.chart} ${className}`}
-        style={Object.fromEntries(Object.entries(config).map(([key, item]) => [`--color-${key}`, item.color]))}
-        {...props}>
+      <div
+        data-slot="chart"
+        data-chart={id}
+        className={`${styles.chart} ${className}`}
+        style={Object.fromEntries(
+          Object.entries(config).map(([key, item]) => [
+            `--color-${key}`,
+            item.color,
+          ]),
+        )}
+        {...props}
+      >
         <ResponsiveContainer initialDimension={INITIAL_DIMENSION} minWidth={0}>
           {children}
         </ResponsiveContainer>
@@ -24,8 +33,16 @@ export function ChartContainer({ config, children, className = "", ...props }) {
 }
 
 export function ChartTooltip(props) {
-  return <Tooltip isAnimationActive={false} animationDuration={0} offset={16}
-    allowEscapeViewBox={{ x: false, y: false }} wrapperStyle={{ zIndex: 10, pointerEvents: "none" }} {...props} />;
+  return (
+    <Tooltip
+      isAnimationActive={false}
+      animationDuration={0}
+      offset={16}
+      allowEscapeViewBox={{ x: false, y: false }}
+      wrapperStyle={{ zIndex: 10, pointerEvents: "none" }}
+      {...props}
+    />
+  );
 }
 
 export function ChartTooltipContent({ active, payload, label }) {
@@ -34,13 +51,20 @@ export function ChartTooltipContent({ active, payload, label }) {
   return (
     <div className={styles.tooltip}>
       {label != null && <strong>{label}</strong>}
-      {payload.filter(item => item.type !== "none").map((item, index) => (
-        <div key={`${item.dataKey}-${index}`}>
-          <span>{label != null && item.payload?.nome === label
-            ? (config?.[item.dataKey]?.label ?? item.name) : (item.payload?.nome ?? config?.[item.dataKey]?.label ?? item.name)}</span>
-          <strong>{Number(item.value).toLocaleString("pt-BR")}</strong>
-        </div>
-      ))}
+      {payload
+        .filter((item) => item.type !== "none")
+        .map((item, index) => (
+          <div key={`${item.dataKey}-${index}`}>
+            <span>
+              {label != null && item.payload?.nome === label
+                ? (config?.[item.dataKey]?.label ?? item.name)
+                : (item.payload?.nome ??
+                  config?.[item.dataKey]?.label ??
+                  item.name)}
+            </span>
+            <strong>{Number(item.value).toLocaleString("pt-BR")}</strong>
+          </div>
+        ))}
     </div>
   );
 }

@@ -4,8 +4,12 @@ import authorize from "../middlewares/authorize.js";
 import { criarControllerFeedback } from "../controllers/feedbackController.js";
 import { falhaFeedback } from "./feedbackRoute.js";
 
-const router = Router(), controller = criarControllerFeedback();
-router.use((_req, res, next) => { res.setHeader("Cache-Control", "private, no-store"); next(); });
+const router = Router(),
+    controller = criarControllerFeedback();
+router.use((_req, res, next) => {
+    res.setHeader("Cache-Control", "private, no-store");
+    next();
+});
 router.use(authenticate, authorize("ADMIN"));
 router.get("/", controller.listar);
 router.get("/resumo", controller.resumir);

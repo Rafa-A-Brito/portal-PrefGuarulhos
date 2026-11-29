@@ -12,8 +12,12 @@ const VAZIO = Object.freeze([]);
  * pelo evento "storage"). Sem Provider: o estado vive no módulo da store.
  */
 export function useFavoritos() {
-  const lista = useSyncExternalStore(assinarFavoritos, obterFavoritos, () => VAZIO);
+  const lista = useSyncExternalStore(
+    assinarFavoritos,
+    obterFavoritos,
+    () => VAZIO,
+  );
   const ids = useMemo(() => new Set(lista), [lista]);
-  const ehFavorito = useCallback(id => ids.has(id), [ids]);
+  const ehFavorito = useCallback((id) => ids.has(id), [ids]);
   return { ids, ehFavorito, alternar: alternarFavorito };
 }

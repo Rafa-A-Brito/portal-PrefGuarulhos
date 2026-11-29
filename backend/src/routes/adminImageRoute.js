@@ -23,7 +23,12 @@ router.delete(
     validateParams(imagemParamsSchema),
     remove
 );
-router.patch("/patrimonios/imagens/:imagemId", validateParams(imagemParamsSchema), validate(updateImagemSchema), update);
+router.patch(
+    "/patrimonios/imagens/:imagemId",
+    validateParams(imagemParamsSchema),
+    validate(updateImagemSchema),
+    update
+);
 
 router.use(descartarUploadEmFalha);
 

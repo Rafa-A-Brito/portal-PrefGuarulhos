@@ -40,7 +40,9 @@ export default function Contato() {
     let frame;
     let referenciaFoco = null;
     const limparPosicao = (elemento, completo = false) => {
-      for (const propriedade of completo ? ["top", "bottom", "max-height"] : ["top", "bottom"]) {
+      for (const propriedade of completo
+        ? ["top", "bottom", "max-height"]
+        : ["top", "bottom"]) {
         elemento?.style.removeProperty(propriedade);
       }
     };
@@ -48,26 +50,54 @@ export default function Contato() {
       limparPosicao(fab);
       limparPosicao(painel);
       const margem = 8;
-      const inicio = Math.max(margem, (document.querySelector(".navbar")?.getBoundingClientRect().bottom ?? 0) + margem);
+      const inicio = Math.max(
+        margem,
+        (document.querySelector(".navbar")?.getBoundingClientRect().bottom ??
+          0) + margem,
+      );
       const fim = window.innerHeight - margem;
       const foco = document.activeElement;
-      const focoExterno = foco?.matches("a, button, input, select, textarea, [tabindex]") &&
-        !fab.contains(foco) && !painel?.contains(foco) ? foco : null;
+      const focoExterno =
+        foco?.matches("a, button, input, select, textarea, [tabindex]") &&
+        !fab.contains(foco) &&
+        !painel?.contains(foco)
+          ? foco
+          : null;
       // Mantém a posição ao entrar na superfície: mover o botão entre
       // pointerdown e click poderia impedir seu acionamento.
-      if (focoExterno) referenciaFoco = focoExterno.closest("label") ?? focoExterno;
+      if (focoExterno)
+        referenciaFoco = focoExterno.closest("label") ?? focoExterno;
       if (!referenciaFoco?.isConnected) referenciaFoco = null;
       const posicionar = (elemento, obstaculos, limitarAltura = false) => {
         const caixa = elemento.getBoundingClientRect();
         if (!caixa.height) return; // Sem geometria durante montagem/ambientes sem layout.
         const estilo = getComputedStyle(elemento);
         const altura = limitarAltura
-          ? Math.max(caixa.height, elemento.scrollHeight + parseFloat(estilo.borderTopWidth) + parseFloat(estilo.borderBottomWidth))
+          ? Math.max(
+              caixa.height,
+              elemento.scrollHeight +
+                parseFloat(estilo.borderTopWidth) +
+                parseFloat(estilo.borderBottomWidth),
+            )
           : caixa.height;
-        const bloqueios = obstaculos.filter(Boolean).map(e => e.getBoundingClientRect())
-          .filter(r => r.width && r.height && r.left < caixa.right + margem && r.right > caixa.left - margem)
-          .map(r => [r.top - margem, r.bottom + margem]);
-        const faixa = faixaLivre(inicio, fim, altura, caixa.bottom - altura, bloqueios);
+        const bloqueios = obstaculos
+          .filter(Boolean)
+          .map((e) => e.getBoundingClientRect())
+          .filter(
+            (r) =>
+              r.width &&
+              r.height &&
+              r.left < caixa.right + margem &&
+              r.right > caixa.left - margem,
+          )
+          .map((r) => [r.top - margem, r.bottom + margem]);
+        const faixa = faixaLivre(
+          inicio,
+          fim,
+          altura,
+          caixa.bottom - altura,
+          bloqueios,
+        );
         if (!faixa) return;
         elemento.style.top = `${faixa.top}px`;
         elemento.style.bottom = "auto";
@@ -84,7 +114,10 @@ export default function Contato() {
     window.addEventListener("scroll", agendar, true);
     window.addEventListener("resize", agendar);
     document.addEventListener("focusin", agendar);
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(agendar);
+    const observer =
+      typeof ResizeObserver === "undefined"
+        ? null
+        : new ResizeObserver(agendar);
     observer?.observe(pagina);
     return () => {
       cancelAnimationFrame(frame);
@@ -139,21 +172,32 @@ export default function Contato() {
             <div>
               <h2>Avaliar o portal</h2>
               <p className="sub">
-                Compartilhe um elogio, uma sugestão ou um problema de uso do site.
-                Para dúvidas sobre bens, envio de fotos ou pedidos de visita,
-                utilize os canais institucionais abaixo.
+                Compartilhe um elogio, uma sugestão ou um problema de uso do
+                site. Para dúvidas sobre bens, envio de fotos ou pedidos de
+                visita, utilize os canais institucionais abaixo.
               </p>
             </div>
           </div>
 
-          {feedbackAtivo() ? <FormularioFeedback /> : <div className="contato-form contato-indisponivel" role="status">
-            <InformationCircleIcon width={28} height={28} aria-hidden="true" />
-            <div>
-              <h3>Feedback indisponível</h3>
-              <p>O formulário de avaliação ainda não está disponível. Nenhuma mensagem foi enviada.</p>
-              <p>Utilize os canais de contato abaixo para outros assuntos.</p>
+          {feedbackAtivo() ? (
+            <FormularioFeedback />
+          ) : (
+            <div className="contato-form contato-indisponivel" role="status">
+              <InformationCircleIcon
+                width={28}
+                height={28}
+                aria-hidden="true"
+              />
+              <div>
+                <h3>Feedback indisponível</h3>
+                <p>
+                  O formulário de avaliação ainda não está disponível. Nenhuma
+                  mensagem foi enviada.
+                </p>
+                <p>Utilize os canais de contato abaixo para outros assuntos.</p>
+              </div>
             </div>
-          </div>}
+          )}
         </div>
       </section>
 
@@ -166,7 +210,8 @@ export default function Contato() {
               <p className="sub">
                 Para assuntos sobre patrimônios, escreva para{" "}
                 <a href={`mailto:${EMAIL_PATRIMONIO}`}>{EMAIL_PATRIMONIO}</a>.
-                Para acesso à informação e atendimento geral, consulte os canais abaixo:
+                Para acesso à informação e atendimento geral, consulte os canais
+                abaixo:
               </p>
             </div>
           </div>
@@ -297,7 +342,7 @@ export default function Contato() {
         aria-label="Informações institucionais"
         aria-expanded={infoAberta}
         aria-controls="contato-info"
-        onClick={() => infoAberta ? fecharInformacoes() : setInfoAberta(true)}
+        onClick={() => (infoAberta ? fecharInformacoes() : setInfoAberta(true))}
       >
         <InformationCircleIcon width={26} height={26} />
       </button>

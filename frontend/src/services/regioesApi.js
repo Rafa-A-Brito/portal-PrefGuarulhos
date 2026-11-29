@@ -13,7 +13,10 @@ export async function listarRegioesAtivasAdmin(signal) {
   let pagina = 1;
   let totalPaginas;
   do {
-    const result = await listarRegioesAdmin({ ativo: true, pagina, limite: 100 }, signal);
+    const result = await listarRegioesAdmin(
+      { ativo: true, pagina, limite: 100 },
+      signal,
+    );
     itens.push(...result.itens);
     totalPaginas = result.paginacao.totalPaginas;
     pagina += 1;
@@ -29,11 +32,14 @@ export async function atualizarRegiao(id, dados) {
   return data.data;
 }
 export function erroRegiao(error) {
-  return ({
-    400: "Revise o nome, slug e descrição informados.",
-    401: "Sua sessão expirou. Entre novamente.",
-    403: "Você não tem permissão para administrar regiões.",
-    404: "A região não está mais disponível. Atualize a lista.",
-    409: "O slug já está em uso ou a região mudou. Atualize a lista e revise os dados.",
-  })[error.response?.status] ?? "Não foi possível carregar ou salvar regiões. Tente novamente.";
+  return (
+    {
+      400: "Revise o nome, slug e descrição informados.",
+      401: "Sua sessão expirou. Entre novamente.",
+      403: "Você não tem permissão para administrar regiões.",
+      404: "A região não está mais disponível. Atualize a lista.",
+      409: "O slug já está em uso ou a região mudou. Atualize a lista e revise os dados.",
+    }[error.response?.status] ??
+    "Não foi possível carregar ou salvar regiões. Tente novamente."
+  );
 }

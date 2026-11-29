@@ -565,9 +565,9 @@ button.admin-sidebar-sair:hover {
 }
 
 .admin-form
-  input:not([type="checkbox"], [type="radio"], [type="file"]):not(:focus-visible):hover:not(
-    :disabled
-  ),
+  input:not([type="checkbox"], [type="radio"], [type="file"]):not(
+    :focus-visible
+  ):hover:not(:disabled),
 .admin-form select:hover:not(:disabled):not(:focus-visible),
 .admin-form textarea:hover:not(:disabled):not(:focus-visible) {
   border-color: #c3c8d2;
@@ -591,7 +591,6 @@ button.admin-sidebar-sair:hover {
   color: var(--ink-soft);
   cursor: not-allowed;
 }
-
 
 .admin-form-erro {
   color: var(--danger);

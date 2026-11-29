@@ -36,6 +36,12 @@
 }
 
 @media (forced-colors: active) {
-  .contato-pagina .page-hero { background: Canvas; color: CanvasText; }
-  .contato-pagina .page-hero h1, .contato-pagina .page-hero p { color: CanvasText; }
+  .contato-pagina .page-hero {
+    background: Canvas;
+    color: CanvasText;
+  }
+  .contato-pagina .page-hero h1,
+  .contato-pagina .page-hero p {
+    color: CanvasText;
+  }
 }

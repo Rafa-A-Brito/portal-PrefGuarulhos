@@ -14,7 +14,10 @@ export default function verificarPatrimonioMidia() {
             throw erro;
         }
 
-        if (req.user?.role !== "ADMIN" && (req.user?.role !== "EDITOR" || patrimonio.status !== "RASCUNHO")) {
+        if (
+            req.user?.role !== "ADMIN" &&
+            (req.user?.role !== "EDITOR" || patrimonio.status !== "RASCUNHO")
+        ) {
             throw new ForbiddenError("Editor pode alterar mídias somente de rascunhos.");
         }
 

@@ -3,7 +3,9 @@ export function lerRaioProtecao(texto) {
   const valor = String(texto ?? "").trim();
   if (!valor) return null;
   if (!/^\d+(?:[.,]\d{1,3})?$/.test(valor)) {
-    throw new Error("Informe um raio positivo em metros, com at\u00e9 tr\u00eas casas decimais.");
+    throw new Error(
+      "Informe um raio positivo em metros, com at\u00e9 tr\u00eas casas decimais.",
+    );
   }
   const numero = Number(valor.replace(",", "."));
   if (!Number.isFinite(numero) || numero <= 0 || numero > 999999999.999) {

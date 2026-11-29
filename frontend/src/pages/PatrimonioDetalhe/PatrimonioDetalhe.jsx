@@ -51,10 +51,16 @@ function DetalhePorSlug({ slug }) {
     useContext(AuthContext) ?? {};
   const [editando, setEditando] = useState(false);
   const [erroSincronizacao, setErroSincronizacao] = useState(false);
-  useVisualizacaoPatrimonio(estado.detalhe?.uuid,
-    !estado.carregando && !estado.erro && !verificandoSessao && !editando &&
-    !["ADMIN", "EDITOR"].includes(usuario?.perfil) && !estado.detalhe?.mock &&
-    !new URLSearchParams(location.search).has("preview"));
+  useVisualizacaoPatrimonio(
+    estado.detalhe?.uuid,
+    !estado.carregando &&
+      !estado.erro &&
+      !verificandoSessao &&
+      !editando &&
+      !["ADMIN", "EDITOR"].includes(usuario?.perfil) &&
+      !estado.detalhe?.mock &&
+      !new URLSearchParams(location.search).has("preview"),
+  );
 
   useEffect(() => {
     let ativo = true;
@@ -116,9 +122,11 @@ function DetalhePorSlug({ slug }) {
       : null);
 
   useEffect(() => {
-    const titulo = estado.carregando ? "Carregando patrimônio"
-      : estado.erro ? "Não foi possível carregar o patrimônio"
-      : item?.nome || "Patrimônio não encontrado";
+    const titulo = estado.carregando
+      ? "Carregando patrimônio"
+      : estado.erro
+        ? "Não foi possível carregar o patrimônio"
+        : item?.nome || "Patrimônio não encontrado";
     document.title = formatarTituloPagina(titulo);
   }, [estado.carregando, estado.erro, item?.nome]);
 

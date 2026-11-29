@@ -6,7 +6,10 @@ export function normalizarUrlImagem(valor) {
   try {
     const { protocol } = new URL(url, "https://imagem.local/");
     if (["http:", "https:", "blob:"].includes(protocol)) return url;
-    if (protocol === "data:" && /^data:image\/[a-z0-9.+-]+[;,]/i.test(url)) return url;
-  } catch { /* URL malformada: o componente apresenta a imagem neutra. */ }
+    if (protocol === "data:" && /^data:image\/[a-z0-9.+-]+[;,]/i.test(url))
+      return url;
+  } catch {
+    /* URL malformada: o componente apresenta a imagem neutra. */
+  }
   return "";
 }

@@ -9,7 +9,9 @@ export function useOrientacaoPagina(aguardando = false) {
 
   useLayoutEffect(() => {
     const titulo = tituloDaRota(pathname);
-    document.title = formatarTituloPagina(aguardando ? `Carregando ${titulo || "página"}` : titulo);
+    document.title = formatarTituloPagina(
+      aguardando ? `Carregando ${titulo || "página"}` : titulo,
+    );
   }, [pathname, aguardando]);
 
   useEffect(() => {
@@ -23,21 +25,36 @@ export function useOrientacaoPagina(aguardando = false) {
     if (hash) return; // A página conserva a gestão de seus links de âncora.
 
     const frame = requestAnimationFrame(() => {
-      if (document.querySelector('dialog[open], [role="dialog"][aria-modal="true"], [role="alertdialog"]')) return;
+      if (
+        document.querySelector(
+          'dialog[open], [role="dialog"][aria-modal="true"], [role="alertdialog"]',
+        )
+      )
+        return;
       const conteudo = document.querySelector("main, .admin-login-shell");
       if (!conteudo) return;
       const ativo = document.activeElement;
       // Autofoco/validação de formulário tem prioridade sobre orientação da rota.
-      if (conteudo.contains(ativo) && ativo?.matches('input, select, textarea, button, [contenteditable="true"]')) return;
+      if (
+        conteudo.contains(ativo) &&
+        ativo?.matches(
+          'input, select, textarea, button, [contenteditable="true"]',
+        )
+      )
+        return;
       const alvo = conteudo.querySelector("h1") || conteudo;
       const temporario = !alvo.hasAttribute("tabindex");
       if (temporario) alvo.setAttribute("tabindex", "-1");
       alvo.setAttribute("data-foco-pagina", "");
       alvo.focus({ preventScroll: true });
-      alvo.addEventListener("blur", () => {
-        if (temporario) alvo.removeAttribute("tabindex");
-        alvo.removeAttribute("data-foco-pagina");
-      }, { once: true });
+      alvo.addEventListener(
+        "blur",
+        () => {
+          if (temporario) alvo.removeAttribute("tabindex");
+          alvo.removeAttribute("data-foco-pagina");
+        },
+        { once: true },
+      );
     });
     return () => cancelAnimationFrame(frame);
   }, [pathname, hash, aguardando]);

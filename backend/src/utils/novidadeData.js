@@ -10,8 +10,12 @@ export function serializarNovidade(item) {
 }
 
 export const prepararNovidade = ({ bloco, cta, data, ...dados }) => ({
-        ...dados,
-        data: new Date(`${data}T00:00:00.000Z`),
-        ...(bloco !== undefined && { blocoDia: bloco?.dia ?? null, blocoMes: bloco?.mes ?? null, blocoLegenda: bloco?.legenda ?? null }),
-        ...(cta !== undefined && { ctaRotulo: cta?.rotulo ?? null, ctaUrl: cta?.url ?? null }),
-    });
+    ...dados,
+    data: new Date(`${data}T00:00:00.000Z`),
+    ...(bloco !== undefined && {
+        blocoDia: bloco?.dia ?? null,
+        blocoMes: bloco?.mes ?? null,
+        blocoLegenda: bloco?.legenda ?? null,
+    }),
+    ...(cta !== undefined && { ctaRotulo: cta?.rotulo ?? null, ctaUrl: cta?.url ?? null }),
+});

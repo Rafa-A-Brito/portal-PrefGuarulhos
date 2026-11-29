@@ -44,7 +44,8 @@ export default function AdminPatrimonios() {
   const pedidoDestino = useRef(0);
   const [erroAcao, setErroAcao] = useState(null);
 
-  const ocupado = editorOcupado || verificandoDestino || acaoEmAndamento !== null;
+  const ocupado =
+    editorOcupado || verificandoDestino || acaoEmAndamento !== null;
 
   const contagemPorCategoria = useMemo(
     () =>
@@ -84,7 +85,11 @@ export default function AdminPatrimonios() {
     pedidoDestino.current++;
     setErroAcao(null);
     setEditandoId(idInicial);
-    setEditor((atual) => ({ chave: (atual?.chave ?? 0) + 1, idInicial, detalheInicial }));
+    setEditor((atual) => ({
+      chave: (atual?.chave ?? 0) + 1,
+      idInicial,
+      detalheInicial,
+    }));
   }
 
   function abrirNovo() {
@@ -110,7 +115,9 @@ export default function AdminPatrimonios() {
         const detalhe = await adminApi.buscarPatrimonioAdmin(resumo.uuid);
         if (pedido !== pedidoDestino.current) return;
         if (!podeEditar(detalhe)) {
-          setErroAcao("Este patrimônio não está mais em rascunho. Somente ADMIN pode editá-lo.");
+          setErroAcao(
+            "Este patrimônio não está mais em rascunho. Somente ADMIN pode editá-lo.",
+          );
           return;
         }
         detalhePrecarregado = detalhe;
@@ -134,7 +141,12 @@ export default function AdminPatrimonios() {
     setEditorOcupado(false);
   }
 
-  useEffect(() => () => { pedidoDestino.current++; }, []);
+  useEffect(
+    () => () => {
+      pedidoDestino.current++;
+    },
+    [],
+  );
 
   // Gravação principal concluída. Criar mantém o editor aberto (para enviar
   // imagens); atualizar fecha. Nos dois casos a lista é recarregada.
@@ -239,89 +251,92 @@ export default function AdminPatrimonios() {
           tabIndex={0}
           onFocusCapture={(evento) => {
             if (evento.target.matches("button")) {
-              evento.target.scrollIntoView({ block: "nearest", inline: "nearest" });
+              evento.target.scrollIntoView({
+                block: "nearest",
+                inline: "nearest",
+              });
             }
           }}
         >
-        <table className="admin-table admin-table--cards">
-          <thead>
-            <tr>
-              <th>Nome</th>
-              <th>Categoria</th>
-              <th>Bairro</th>
-              <th>Status</th>
-              <th aria-label="Ações" />
-            </tr>
-          </thead>
-          <tbody>
-            {patrimonios.length === 0 && (
+          <table className="admin-table admin-table--cards">
+            <thead>
               <tr>
-                <td colSpan={5}>Nenhum patrimônio cadastrado.</td>
+                <th>Nome</th>
+                <th>Categoria</th>
+                <th>Bairro</th>
+                <th>Status</th>
+                <th aria-label="Ações" />
               </tr>
-            )}
-            {patrimonios.map((p) => (
-              <tr key={p.uuid} data-cat={p.categoria}>
-                <td>{p.nome}</td>
-                <td data-label="Categoria">
-                  <span className="admin-cat" data-cat={p.categoria}>
-                    {CATEGORIA_META[p.categoria]?.label ?? p.categoria}
-                  </span>
-                </td>
-                <td data-label="Bairro">{p.bairro || "—"}</td>
-                <td data-label="Status">
-                  <span className={`admin-status admin-status--${p.status}`}>
-                    {ROTULO_STATUS[p.status] ?? p.status}
-                  </span>
-                </td>
-                <td data-label="Ações">
-                  <div className="admin-table-acoes">
-                    <button
-                      type="button"
-                      aria-label={
-                        podeEditar(p)
-                          ? `Editar ${p.nome}`
-                          : `Editar ${p.nome}: editores só podem editar rascunhos`
-                      }
-                      title={
-                        podeEditar(p)
-                          ? "Editar"
-                          : "Editores só podem editar rascunhos"
-                      }
-                      disabled={!podeEditar(p) || ocupado}
-                      onClick={() => abrirEdicao(p)}
-                    >
-                      <PencilIcon width={16} height={16} />
-                    </button>
-
-                    {eAdmin && p.status !== "PUBLICADO" && (
+            </thead>
+            <tbody>
+              {patrimonios.length === 0 && (
+                <tr>
+                  <td colSpan={5}>Nenhum patrimônio cadastrado.</td>
+                </tr>
+              )}
+              {patrimonios.map((p) => (
+                <tr key={p.uuid} data-cat={p.categoria}>
+                  <td>{p.nome}</td>
+                  <td data-label="Categoria">
+                    <span className="admin-cat" data-cat={p.categoria}>
+                      {CATEGORIA_META[p.categoria]?.label ?? p.categoria}
+                    </span>
+                  </td>
+                  <td data-label="Bairro">{p.bairro || "—"}</td>
+                  <td data-label="Status">
+                    <span className={`admin-status admin-status--${p.status}`}>
+                      {ROTULO_STATUS[p.status] ?? p.status}
+                    </span>
+                  </td>
+                  <td data-label="Ações">
+                    <div className="admin-table-acoes">
                       <button
                         type="button"
-                        aria-label={`Publicar ${p.nome}`}
-                        title="Publicar"
-                        disabled={ocupado}
-                        onClick={() => mudarStatus(p, "publicar")}
+                        aria-label={
+                          podeEditar(p)
+                            ? `Editar ${p.nome}`
+                            : `Editar ${p.nome}: editores só podem editar rascunhos`
+                        }
+                        title={
+                          podeEditar(p)
+                            ? "Editar"
+                            : "Editores só podem editar rascunhos"
+                        }
+                        disabled={!podeEditar(p) || ocupado}
+                        onClick={() => abrirEdicao(p)}
                       >
-                        <CheckBadgeIcon width={16} height={16} />
+                        <PencilIcon width={16} height={16} />
                       </button>
-                    )}
 
-                    {eAdmin && p.status !== "ARQUIVADO" && (
-                      <button
-                        type="button"
-                        aria-label={`Arquivar ${p.nome}`}
-                        title="Arquivar"
-                        disabled={ocupado}
-                        onClick={() => mudarStatus(p, "arquivar")}
-                      >
-                        <ArchiveBoxArrowDownIcon width={16} height={16} />
-                      </button>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                      {eAdmin && p.status !== "PUBLICADO" && (
+                        <button
+                          type="button"
+                          aria-label={`Publicar ${p.nome}`}
+                          title="Publicar"
+                          disabled={ocupado}
+                          onClick={() => mudarStatus(p, "publicar")}
+                        >
+                          <CheckBadgeIcon width={16} height={16} />
+                        </button>
+                      )}
+
+                      {eAdmin && p.status !== "ARQUIVADO" && (
+                        <button
+                          type="button"
+                          aria-label={`Arquivar ${p.nome}`}
+                          title="Arquivar"
+                          disabled={ocupado}
+                          onClick={() => mudarStatus(p, "arquivar")}
+                        >
+                          <ArchiveBoxArrowDownIcon width={16} height={16} />
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </div>

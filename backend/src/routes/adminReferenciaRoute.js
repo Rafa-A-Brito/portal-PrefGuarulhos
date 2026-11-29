@@ -10,8 +10,23 @@ import { create, remove, update } from "../controllers/adminReferenciaController
 
 const router = Router();
 router.use(authenticate, authorize("ADMIN", "EDITOR"));
-router.post("/patrimonios/:id/referencias", validateParams(patrimonioIdParamsSchema), uploadReferencia, create);
-router.delete("/patrimonios/:id/referencias/:referenciaId", authorize("ADMIN"), validateParams(referenciaParamsSchema), remove);
-router.patch("/patrimonios/:id/referencias/:referenciaId", validateParams(referenciaParamsSchema), validate(updateReferenciaSchema), update);
+router.post(
+    "/patrimonios/:id/referencias",
+    validateParams(patrimonioIdParamsSchema),
+    uploadReferencia,
+    create
+);
+router.delete(
+    "/patrimonios/:id/referencias/:referenciaId",
+    authorize("ADMIN"),
+    validateParams(referenciaParamsSchema),
+    remove
+);
+router.patch(
+    "/patrimonios/:id/referencias/:referenciaId",
+    validateParams(referenciaParamsSchema),
+    validate(updateReferenciaSchema),
+    update
+);
 router.use(descartarUploadEmFalha);
 export default router;

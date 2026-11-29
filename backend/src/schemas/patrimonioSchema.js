@@ -48,13 +48,16 @@ export const localizacaoSchema = localizacaoFieldsSchema.superRefine((localizaca
 });
 
 const createPatrimonioFieldsSchema = z.strictObject({
-    raioProtecaoEntornoMetros: z.number().positive().max(999999999.999)
-        .refine(value => {
+    raioProtecaoEntornoMetros: z
+        .number()
+        .positive()
+        .max(999999999.999)
+        .refine((value) => {
             const [mantissa, exponent = "0"] = String(value).toLowerCase().split("e");
             return (mantissa.split(".")[1]?.length ?? 0) - Number(exponent) <= 3;
-        },
-            "Informe no máximo 3 casas decimais para o raio em metros.")
-        .nullable().optional(),
+        }, "Informe no máximo 3 casas decimais para o raio em metros.")
+        .nullable()
+        .optional(),
     regiaoId: z.uuid().nullable().optional(),
     numeroExibicao: z.number().int().min(1).max(2147483647).nullable().optional(),
     ordemExibicao: z.number().int().min(0).max(2147483647).nullable().optional(),
@@ -75,9 +78,11 @@ const createPatrimonioFieldsSchema = z.strictObject({
     situacao: z.enum(Object.values(SituacaoPatrimonio)).default(SituacaoPatrimonio.NAO_INFORMADO),
     statusVisitacao: z.enum(Object.values(StatusVisitacao)).default(StatusVisitacao.NAO_INFORMADO),
     motivoRestricao: optionalText(2000, "Informe um motivo válido.").nullable(),
-    previsaoReabertura: z.iso.date("Informe uma data real no formato YYYY-MM-DD.")
-        .refine(value => !value.startsWith("0000-"), "Informe um ano entre 0001 e 9999.")
-        .nullable().optional(),
+    previsaoReabertura: z.iso
+        .date("Informe uma data real no formato YYYY-MM-DD.")
+        .refine((value) => !value.startsWith("0000-"), "Informe um ano entre 0001 e 9999.")
+        .nullable()
+        .optional(),
     localizacao: localizacaoSchema.optional(),
 });
 
@@ -105,8 +110,12 @@ const queryText = (max, message) => z.string().trim().min(1, message).max(max).o
 
 export const listPatrimoniosQuerySchema = z.strictObject({
     regiao: regiaoSlugSchema.optional(),
-    numeroExibicao: z.string().regex(/^[1-9]\d*$/).transform(Number)
-        .pipe(z.number().int().min(1).max(2147483647)).optional(),
+    numeroExibicao: z
+        .string()
+        .regex(/^[1-9]\d*$/)
+        .transform(Number)
+        .pipe(z.number().int().min(1).max(2147483647))
+        .optional(),
     busca: queryText(200, "Informe um termo de busca válido."),
     categoria: queryText(100, "Informe uma categoria válida."),
     situacao: z.enum(Object.values(SituacaoPatrimonio)).optional(),

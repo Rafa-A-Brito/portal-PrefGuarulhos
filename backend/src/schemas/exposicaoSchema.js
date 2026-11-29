@@ -8,9 +8,14 @@ export const createExposicaoSchema = z.strictObject({
     local: texto(250),
     periodo: texto(200),
     bio: texto(),
-    ctaSaibaMais: z.union([urlHttp, z.literal("")]).nullable().optional(),
+    ctaSaibaMais: z
+        .union([urlHttp, z.literal("")])
+        .nullable()
+        .optional(),
     status: statusSchema.optional(),
 });
 export const updateExposicaoSchema = createExposicaoSchema.partial();
 export const listExposicoesQuerySchema = listConteudoQuerySchema;
-export const adminListExposicoesQuerySchema = listConteudoQuerySchema.extend({ status: statusSchema.optional() });
+export const adminListExposicoesQuerySchema = listConteudoQuerySchema.extend({
+    status: statusSchema.optional(),
+});

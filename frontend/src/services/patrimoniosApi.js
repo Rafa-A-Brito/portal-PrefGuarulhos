@@ -81,13 +81,19 @@ function coordenadaParaNumero(valor) {
  * achatado (mock local), devolve como está.
  */
 export function normalizarReferencia(documento) {
-  const tipo = documento.tipo === "ARQUIVO" || documento.tipo === "LINK"
-    ? documento.tipo
-    : documento.url?.startsWith("/uploads/") || documento.mimeType ? "ARQUIVO" : "LINK";
+  const tipo =
+    documento.tipo === "ARQUIVO" || documento.tipo === "LINK"
+      ? documento.tipo
+      : documento.url?.startsWith("/uploads/") || documento.mimeType
+        ? "ARQUIVO"
+        : "LINK";
   return {
     id: documento.id,
     descricao: documento.descricao ?? documento.titulo ?? "",
-    nomeArquivo: tipo === "ARQUIVO" ? documento.nomeArquivo ?? documento.titulo ?? "" : null,
+    nomeArquivo:
+      tipo === "ARQUIVO"
+        ? (documento.nomeArquivo ?? documento.titulo ?? "")
+        : null,
     url: resolverUrlPublica(documento.url),
     tipo,
   };
@@ -162,7 +168,9 @@ export function normalizarPatrimonio(p) {
     detalhes,
     // O detalhe público já traz destinos filtrados e relações na ordem editorial.
     ligacoes: Array.isArray(p.ligacoes) ? p.ligacoes : [],
-    rotas: (p.rotas ?? []).slice().sort((a, b) => a.ordem - b.ordem)
+    rotas: (p.rotas ?? [])
+      .slice()
+      .sort((a, b) => a.ordem - b.ordem)
       .map((vinculo) => vinculo.rota),
   };
 }
@@ -205,7 +213,9 @@ const detalhesPendentes = new Map();
 /** GET /patrimonios/:slug — null no 404; erro de rede permanece visível. */
 export function buscarPatrimonioPorId(id) {
   if (!detalhesPendentes.has(id)) {
-    const pedido = carregarDetalhe(id).finally(() => detalhesPendentes.delete(id));
+    const pedido = carregarDetalhe(id).finally(() =>
+      detalhesPendentes.delete(id),
+    );
     detalhesPendentes.set(id, pedido);
   }
   return detalhesPendentes.get(id);

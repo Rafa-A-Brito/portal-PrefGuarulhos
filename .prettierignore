@@ -1,0 +1,31 @@
+# Dependências
+**/node_modules/
+
+# Bancos, backups e arquivos privados
+.cache/
+.secrets/
+**/.env
+**/.env.*
+**/*.dump
+**/*.backup
+**/*.bak
+
+# Arquivos gerados
+**/dist/
+**/build/
+**/coverage/
+**/generated/
+
+# Evidências e relatórios
+reports/
+**/logs/
+**/*.log
+
+# Controle de versão
+.git/
+
+# Migrations históricas
+backend/prisma/migrations/
+
+# Arquivos de dependências
+**/package-lock.json

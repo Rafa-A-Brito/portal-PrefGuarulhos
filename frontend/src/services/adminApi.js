@@ -142,7 +142,8 @@ export async function enviarImagemPatrimonio(uuid, arquivo, campos = {}) {
     const valor = campos[nome]?.trim();
     if (valor) corpo.append(nome, valor);
   }
-  if (Number.isInteger(campos.ordem)) corpo.append("ordem", String(campos.ordem));
+  if (Number.isInteger(campos.ordem))
+    corpo.append("ordem", String(campos.ordem));
   if (campos.principal !== undefined) {
     corpo.append("principal", campos.principal ? "true" : "false");
   }
@@ -171,7 +172,8 @@ export async function removerImagemPatrimonio(imagemId) {
  * { success:false, message, details:[{field,message}], error:{code,message} }.
  */
 export function extrairMensagemDeErro(err) {
-  if ([413, 415, 429].includes(err.response?.status)) return normalizarErro(err).mensagem;
+  if ([413, 415, 429].includes(err.response?.status))
+    return normalizarErro(err).mensagem;
   const corpo = err.response?.data;
 
   if (corpo?.details?.length) {

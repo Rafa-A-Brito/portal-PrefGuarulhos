@@ -47,12 +47,28 @@ function normalizar(valor) {
 }
 
 /** Chave estável do endereço: serve de cache e para saber se ele mudou. */
-export function chaveEndereco({ cep, endereco, numero, bairro, cidade = "Guarulhos", uf = "SP" }) {
+export function chaveEndereco({
+  cep,
+  endereco,
+  numero,
+  bairro,
+  cidade = "Guarulhos",
+  uf = "SP",
+}) {
   const cepNumeros = String(cep ?? "").replace(/\D/g, "");
-  return [cepNumeros, endereco, numero, bairro, cidade, uf].map(normalizar).join("|");
+  return [cepNumeros, endereco, numero, bairro, cidade, uf]
+    .map(normalizar)
+    .join("|");
 }
 
-export function montarEndereco({ endereco, numero, bairro, cep, cidade = "Guarulhos", uf = "SP" }) {
+export function montarEndereco({
+  endereco,
+  numero,
+  bairro,
+  cep,
+  cidade = "Guarulhos",
+  uf = "SP",
+}) {
   return [
     [endereco, numero].filter(Boolean).join(", "),
     bairro,
@@ -115,7 +131,10 @@ function aguardarGeocoder() {
   });
 }
 
-async function geocodificarComGoogle(consulta, { cidade = "Guarulhos", uf = "SP" }) {
+async function geocodificarComGoogle(
+  consulta,
+  { cidade = "Guarulhos", uf = "SP" },
+) {
   const Geocoder = await aguardarGeocoder();
 
   return new Promise((resolve, reject) => {

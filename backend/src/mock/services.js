@@ -9,11 +9,34 @@ import { contentService } from "./content.js";
 import NotFoundError from "../errors/NotFoundError.js";
 
 export default {
-    access: { getAuthenticationUser: auth.getAuthenticationUser, listCategorias: catalog.listCategorias,
-        getMediaPatrimonio: catalog.getMediaPatrimonio, listMediaOwners: media.listMediaOwners },
-    auth, admin: auth, patrimonio: catalog, patrimonioEditorial: editorial, regiao: catalog, image: media, midia: media, referencia: media,
-    exposicao: { exposicaoService: contentService("exposicoes") }, novidade: { novidadeService: contentService("novidades") },
-    auditoria, dashboard: catalog, dashboardMetricas: metrics, metricas: metrics, feedback,
+    access: {
+        getAuthenticationUser: auth.getAuthenticationUser,
+        listCategorias: catalog.listCategorias,
+        getMediaPatrimonio: catalog.getMediaPatrimonio,
+        listMediaOwners: media.listMediaOwners,
+    },
+    auth,
+    admin: auth,
+    patrimonio: catalog,
+    patrimonioEditorial: editorial,
+    regiao: catalog,
+    image: media,
+    midia: media,
+    referencia: media,
+    exposicao: { exposicaoService: contentService("exposicoes") },
+    novidade: { novidadeService: contentService("novidades") },
+    auditoria,
+    dashboard: catalog,
+    dashboardMetricas: metrics,
+    metricas: metrics,
+    feedback,
     // Rotas de hero ainda não são montadas no router real.
-    siteHero: { async listHeroes() { return []; }, async getHero() { throw new NotFoundError("Hero não encontrado."); } },
+    siteHero: {
+        async listHeroes() {
+            return [];
+        },
+        async getHero() {
+            throw new NotFoundError("Hero não encontrado.");
+        },
+    },
 };

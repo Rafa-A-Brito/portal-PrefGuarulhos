@@ -272,7 +272,11 @@ export default function ConhecaMais() {
             {exposicoes.map((e) => (
               <article key={e.id} className="expo-card">
                 <figure>
-                  <ImagemPatrimonio src={e.imagem} alt={e.titulo} loading="lazy" />
+                  <ImagemPatrimonio
+                    src={e.imagem}
+                    alt={e.titulo}
+                    loading="lazy"
+                  />
                 </figure>
                 <div className="expo-card-body">
                   <span className="periodo">{e.periodo}</span>

@@ -29,7 +29,11 @@ let ouvindoStorage = false;
 let gravacaoPendente = false; // true = a última tentativa de gravar falhou
 
 function idValido(valor) {
-  return typeof valor === "string" && valor.length > 0 && valor.length <= MAX_TAMANHO_ID;
+  return (
+    typeof valor === "string" &&
+    valor.length > 0 &&
+    valor.length <= MAX_TAMANHO_ID
+  );
 }
 
 /** Aceita qualquer coisa; devolve array congelado de ids únicos e válidos. */
@@ -81,7 +85,7 @@ function iguais(a, b) {
 }
 
 function notificar() {
-  listeners.forEach(fn => fn());
+  listeners.forEach((fn) => fn());
 }
 
 function aoMudarStorage(evento) {
@@ -130,9 +134,11 @@ export function alternarFavorito(id) {
   if (!idValido(id)) return;
   // Com gravação pendente a memória é autoritativa; senão parte do que está
   // gravado agora (outra aba pode ter mudado) quando legível.
-  const base = gravacaoPendente ? obterFavoritos() : (lerArmazenamento() ?? obterFavoritos());
+  const base = gravacaoPendente
+    ? obterFavoritos()
+    : (lerArmazenamento() ?? obterFavoritos());
   let proximo;
-  if (base.includes(id)) proximo = base.filter(x => x !== id);
+  if (base.includes(id)) proximo = base.filter((x) => x !== id);
   else proximo = [...base, id].slice(-MAX_FAVORITOS); // no limite, descarta o mais antigo
   estado = sanitizarFavoritos(proximo);
   gravacaoPendente = !gravarArmazenamento(estado);

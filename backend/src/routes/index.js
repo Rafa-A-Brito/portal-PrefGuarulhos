@@ -54,6 +54,12 @@ router.use("/admin", adminReferenciaRoutes);
 
 // Mídias são entregues por rota própria, com checagem do status do patrimônio,
 // em vez de expor a pasta uploads inteira com express.static.
-router.get("/uploads/:tipo/:arquivo", semCacheMidia, authenticateOpcional, validateParams(arquivoParamsSchema), servirArquivo);
+router.get(
+    "/uploads/:tipo/:arquivo",
+    semCacheMidia,
+    authenticateOpcional,
+    validateParams(arquivoParamsSchema),
+    servirArquivo
+);
 
 export default router;

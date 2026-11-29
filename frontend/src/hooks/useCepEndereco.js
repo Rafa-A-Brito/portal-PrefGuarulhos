@@ -14,7 +14,13 @@ function invalidarConsulta(consulta) {
 // hidratação do formulário. As origens acompanham inclusive edições em voo.
 export function useCepEndereco(setFormulario) {
   const [feedbackCep, setFeedbackCep] = useState("");
-  const consultaRef = useRef({ pedido: 0, cep: "", origens: {}, timer: null, controller: null });
+  const consultaRef = useRef({
+    pedido: 0,
+    cep: "",
+    origens: {},
+    timer: null,
+    controller: null,
+  });
 
   useEffect(() => {
     const consulta = consultaRef.current;
@@ -31,7 +37,10 @@ export function useCepEndereco(setFormulario) {
     const consulta = consultaRef.current;
     consulta.cep = normalizarCep(formulario.cep);
     consulta.origens = Object.fromEntries(
-      CAMPOS.map(campo => [campo, formulario[campo]?.trim() ? "manual" : "vazio"]),
+      CAMPOS.map((campo) => [
+        campo,
+        formulario[campo]?.trim() ? "manual" : "vazio",
+      ]),
     );
   }
 
@@ -53,7 +62,9 @@ export function useCepEndereco(setFormulario) {
       consulta.controller = controller;
       setFeedbackCep("Consultando CEP...");
       try {
-        const resultado = await consultarCep(cep, { signal: controller.signal });
+        const resultado = await consultarCep(cep, {
+          signal: controller.signal,
+        });
         if (pedido !== consulta.pedido || controller.signal.aborted) return;
         const preenchimento = {};
         for (const campo of CAMPOS) {
@@ -62,9 +73,9 @@ export function useCepEndereco(setFormulario) {
             consulta.origens[campo] = "cep";
           }
         }
-        setFormulario(atual => pedido === consulta.pedido
-          ? { ...atual, ...preenchimento }
-          : atual);
+        setFormulario((atual) =>
+          pedido === consulta.pedido ? { ...atual, ...preenchimento } : atual,
+        );
         setFeedbackCep("");
       } catch (erro) {
         if (pedido !== consulta.pedido || controller.signal.aborted) return;
@@ -75,5 +86,11 @@ export function useCepEndereco(setFormulario) {
     }, 450);
   }
 
-  return { feedbackCep, alterarCep, marcarCampoManual, reiniciarCep, cancelarConsultaCep };
+  return {
+    feedbackCep,
+    alterarCep,
+    marcarCampoManual,
+    reiniciarCep,
+    cancelarConsultaCep,
+  };
 }

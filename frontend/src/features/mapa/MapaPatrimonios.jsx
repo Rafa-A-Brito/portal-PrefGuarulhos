@@ -24,13 +24,21 @@ export default function MapaPatrimonios({
 
   // Pontos sem destino validado ficam na lista, sem sugerir localização exata.
   const itensComPolitica = useMemo(
-    () => patrimonios.map((item) => ({ item, politica: classificarLocalizacao(item) })),
+    () =>
+      patrimonios.map((item) => ({
+        item,
+        politica: classificarLocalizacao(item),
+      })),
     [patrimonios],
   );
   const marcadores = useMemo(
     () =>
       itensComPolitica
-        .map(({ item, politica }) => ({ item, politica, posicao: politica.coordenadasMarcador }))
+        .map(({ item, politica }) => ({
+          item,
+          politica,
+          posicao: politica.coordenadasMarcador,
+        }))
         .filter((marcador) => marcador.posicao),
     [itensComPolitica],
   );
@@ -91,7 +99,9 @@ export default function MapaPatrimonios({
                   <VisitacaoPatrimonio item={item} emLinha />
                   {politica.aviso && <p>{politica.aviso}</p>}
                   {politica.exibirEndereco && <p>📍 {item.bairro}</p>}
-                  {politica.exibirEndereco && item.cep && <p className="mockup-pin-cep">CEP {item.cep}</p>}
+                  {politica.exibirEndereco && item.cep && (
+                    <p className="mockup-pin-cep">CEP {item.cep}</p>
+                  )}
                 </button>
               ))
             )}

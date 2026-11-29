@@ -20,7 +20,12 @@ export default async function authenticate(req, _res, next) {
     }
 
     const session = user.authSessions?.[0];
-    if (!session || session.revokedAt || session.tokenVersion !== user.tokenVersion || session.expiresAt <= new Date()) {
+    if (
+        !session ||
+        session.revokedAt ||
+        session.tokenVersion !== user.tokenVersion ||
+        session.expiresAt <= new Date()
+    ) {
         throw new UnauthorizedError("Sessão encerrada. Entre novamente.");
     }
     if (payload.exp <= Math.floor(Date.now() / 1000)) {
@@ -29,7 +34,14 @@ export default async function authenticate(req, _res, next) {
         throw error;
     }
 
-    req.user = { id: user.id, name: user.name, email: user.email, role: user.role, isActive: user.isActive, tokenVersion: user.tokenVersion };
+    req.user = {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        isActive: user.isActive,
+        tokenVersion: user.tokenVersion,
+    };
     identifyLogUser(user.id);
     next();
 }

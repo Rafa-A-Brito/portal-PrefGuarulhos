@@ -3,19 +3,22 @@ import { z } from "zod";
 // multipart/form-data sempre entrega texto. Cada campo precisa converter o tipo.
 const optionalText = (max, message) => z.string().trim().min(1, message).max(max).optional();
 
-
-const booleano = z.union([z.boolean(), z.enum(["true", "false", "1", "0"])])
+const booleano = z
+    .union([z.boolean(), z.enum(["true", "false", "1", "0"])])
     .transform((valor) => valor === true || valor === "true" || valor === "1");
 
-const ordem = z.coerce.number().int("A ordem deve ser um número inteiro.")
+const ordem = z.coerce
+    .number()
+    .int("A ordem deve ser um número inteiro.")
     .min(0, "A ordem não pode ser negativa.");
 
 // Valida a data civil antes da coerção. null nunca chega ao coerce.date.
-const dataDocumento = z.union([
-    z.iso.date().pipe(z.coerce.date()),
-    z.date().transform((data) => new Date(data.toISOString().slice(0, 10))),
-]).nullable();
-
+const dataDocumento = z
+    .union([
+        z.iso.date().pipe(z.coerce.date()),
+        z.date().transform((data) => new Date(data.toISOString().slice(0, 10))),
+    ])
+    .nullable();
 
 // O strictObject recusa qualquer campo desconhecido, inclusive esses.
 export const createImagemSchema = z.strictObject({
@@ -37,17 +40,22 @@ export const createDocumentoSchema = z.strictObject({
 
 const nonEmpty = (data) => Object.keys(data).length > 0;
 
-export const updateImagemSchema = createImagemSchema.extend({
-    titulo: createImagemSchema.shape.titulo.nullable(),
-    credito: createImagemSchema.shape.credito.nullable(),
-    fonte: createImagemSchema.shape.fonte.nullable(),
-}).partial()
+export const updateImagemSchema = createImagemSchema
+    .extend({
+        titulo: createImagemSchema.shape.titulo.nullable(),
+        credito: createImagemSchema.shape.credito.nullable(),
+        fonte: createImagemSchema.shape.fonte.nullable(),
+    })
+    .partial()
     .refine(nonEmpty, "Informe algum campo para atualizar.");
 
-export const updateDocumentoSchema = createDocumentoSchema.omit({ tipo: true }).extend({
-    descricao: createDocumentoSchema.shape.descricao.nullable(),
-    fonte: createDocumentoSchema.shape.fonte.nullable(),
-}).partial()
+export const updateDocumentoSchema = createDocumentoSchema
+    .omit({ tipo: true })
+    .extend({
+        descricao: createDocumentoSchema.shape.descricao.nullable(),
+        fonte: createDocumentoSchema.shape.fonte.nullable(),
+    })
+    .partial()
     .refine(nonEmpty, "Informe algum campo para atualizar.");
 
 // Rotas alinhadas assim os dois UUIDs da URL precisam ser validados.
@@ -55,26 +63,44 @@ export const imagemParamsSchema = z.strictObject({ id: z.uuid(), imagemId: z.uui
 
 export const documentoParamsSchema = z.strictObject({ id: z.uuid(), documentoId: z.uuid() });
 
-
 export const arquivoParamsSchema = z.strictObject({
     tipo: z.enum(["imagens", "documentos"]),
-    arquivo: z.string().trim().min(1).max(120).regex(/^[0-9a-f-]+\.[a-z0-9]+$/, "Informe um arquivo válido."),
+    arquivo: z
+        .string()
+        .trim()
+        .min(1)
+        .max(120)
+        .regex(/^[0-9a-f-]+\.[a-z0-9]+$/, "Informe um arquivo válido."),
 });
 
 // Os nomes antigos incluem títulos e underscores; não exigem UUID.
 // Um único nome/extensão, sem pontos intermediários, separadores ou subpastas.
 export const arquivoLegadoParamsSchema = z.union([
-    z.strictObject({ tipo: z.literal("patrimonios"), arquivo: z.string().min(1).max(255)
-        .regex(/^[\p{L}\p{N}_-]+\.(?:jpg|jpeg|png|webp|gif)$/iu) }),
-    z.strictObject({ tipo: z.literal("referencias"), arquivo: z.string().min(1).max(255)
-        .regex(/^[\p{L}\p{N}_-]+\.(?:pdf|doc|docx|odt|txt|md)$/iu) }),
+    z.strictObject({
+        tipo: z.literal("patrimonios"),
+        arquivo: z
+            .string()
+            .min(1)
+            .max(255)
+            .regex(/^[\p{L}\p{N}_-]+\.(?:jpg|jpeg|png|webp|gif)$/iu),
+    }),
+    z.strictObject({
+        tipo: z.literal("referencias"),
+        arquivo: z
+            .string()
+            .min(1)
+            .max(255)
+            .regex(/^[\p{L}\p{N}_-]+\.(?:pdf|doc|docx|odt|txt|md)$/iu),
+    }),
 ]);
-
 
 // Um único componente de caminho, inclusive nomes legados com acentos.
 // Não admite barras, diretórios, extensões perigosas nem caminhos relativos.
 export const imagemEditorialParamsSchema = z.strictObject({
     tipo: z.enum(["exposicoes", "novidades"]),
-    arquivo: z.string().min(1).max(255)
+    arquivo: z
+        .string()
+        .min(1)
+        .max(255)
         .regex(/^[\p{L}\p{N}_-]+\.(?:jpg|jpeg|png|webp|gif)$/iu),
 });

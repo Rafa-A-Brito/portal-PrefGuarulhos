@@ -10,14 +10,22 @@ export default function ForcaSenha({ senha, id }) {
         <span>Força da senha</span>
         <strong aria-live="polite">{avaliacao.rotulo || "Não avaliada"}</strong>
       </div>
-      <div className="forca-senha-trilha" role="progressbar" aria-label="Força da senha"
-        aria-valuemin={0} aria-valuemax={3} aria-valuenow={avaliacao.pontuacao}
-        aria-valuetext={avaliacao.rotulo || "Não avaliada"}>
+      <div
+        className="forca-senha-trilha"
+        role="progressbar"
+        aria-label="Força da senha"
+        aria-valuemin={0}
+        aria-valuemax={3}
+        aria-valuenow={avaliacao.pontuacao}
+        aria-valuetext={avaliacao.rotulo || "Não avaliada"}
+      >
         <span className="forca-senha-barra" />
       </div>
       <p className="forca-senha-ajuda">{avaliacao.dica}</p>
       {senha && !avaliacao.atendeLimites && (
-        <p className="forca-senha-limite">Permitido: de 12 caracteres a 72 bytes UTF-8.</p>
+        <p className="forca-senha-limite">
+          Permitido: de 12 caracteres a 72 bytes UTF-8.
+        </p>
       )}
     </div>
   );

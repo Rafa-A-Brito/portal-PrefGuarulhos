@@ -2,9 +2,7 @@ import { mkdir } from "node:fs/promises";
 import path from "node:path";
 import env from "./env.js";
 
-
 export const UPLOAD_ROOT = path.resolve(env.UPLOAD_ROOT);
-
 
 export const PASTAS = {
     imagem: path.join(UPLOAD_ROOT, "imagens"),

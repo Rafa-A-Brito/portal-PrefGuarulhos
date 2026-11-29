@@ -33,7 +33,8 @@ export default function Inicio() {
   const trackRef = useRef(null);
   // `categorias` já vem do contexto (contagem por slug, calculada da mesma
   // lista de GET /patrimonios): nenhuma requisição nova.
-  const { patrimonios, categorias, carregando, erro, recarregar } = usePatrimoniosContext();
+  const { patrimonios, categorias, carregando, erro, recarregar } =
+    usePatrimoniosContext();
   const [categoriaDestaque, setCategoriaDestaque] = useState("todos");
   // Nome das categorias que não estão em CATEGORIA_META (futuras categorias).
   const nomesCategorias = useMemo(() => {
@@ -64,10 +65,14 @@ export default function Inicio() {
   const destaques = (
     categoriaAtiva === "todos"
       ? patrimonios
-      : patrimonios.filter((item) => (item.categorias ?? [item.categoria]).includes(categoriaAtiva))
+      : patrimonios.filter((item) =>
+          (item.categorias ?? [item.categoria]).includes(categoriaAtiva),
+        )
   ).slice(0, QTD_DESTAQUES);
   // Conteúdo original restrito ao card flutuante; destaques seguem o acervo.
-  const heroImagens = heroDestaqueMock.imagens.map(normalizarUrlImagem).filter(Boolean);
+  const heroImagens = heroDestaqueMock.imagens
+    .map(normalizarUrlImagem)
+    .filter(Boolean);
   const imagensAdicionais = heroDestaqueMock.extra;
   const [termoBusca, setTermoBusca] = useState("");
 
@@ -172,7 +177,9 @@ export default function Inicio() {
               <MapPinIcon width={16} height={16} />
               <div>
                 <h3>{heroDestaqueMock.nome}</h3>
-                {heroDestaqueMock.bairro && <span className="hfc-bairro">{heroDestaqueMock.bairro}</span>}
+                {heroDestaqueMock.bairro && (
+                  <span className="hfc-bairro">{heroDestaqueMock.bairro}</span>
+                )}
               </div>
               <Link
                 to="/patrimonios"
@@ -183,16 +190,21 @@ export default function Inicio() {
                 <ChevronRightIcon width={16} height={16} />
               </Link>
             </div>
-            <p className="hfc-resumo">
-              {heroDestaqueMock.resumo}
-            </p>
+            <p className="hfc-resumo">{heroDestaqueMock.resumo}</p>
             {heroImagens.length > 0 && (
               <div className="hfc-thumbs">
-                {heroImagens.map(img => <ImagemPatrimonio key={img} src={img} alt="" loading="lazy" />)}
-                {imagensAdicionais > 0 && <span className="hfc-extra">
-                  <span aria-hidden="true">+{imagensAdicionais}</span>
-                  <span className="sr-only">Mais {imagensAdicionais} {imagensAdicionais === 1 ? "imagem" : "imagens"}</span>
-                </span>}
+                {heroImagens.map((img) => (
+                  <ImagemPatrimonio key={img} src={img} alt="" loading="lazy" />
+                ))}
+                {imagensAdicionais > 0 && (
+                  <span className="hfc-extra">
+                    <span aria-hidden="true">+{imagensAdicionais}</span>
+                    <span className="sr-only">
+                      Mais {imagensAdicionais}{" "}
+                      {imagensAdicionais === 1 ? "imagem" : "imagens"}
+                    </span>
+                  </span>
+                )}
               </div>
             )}
           </aside>
@@ -269,11 +281,7 @@ export default function Inicio() {
                   </option>
                 ))}
               </select>
-              <ChevronDownIcon
-                width={14}
-                height={14}
-                aria-hidden="true"
-              />
+              <ChevronDownIcon width={14} height={14} aria-hidden="true" />
             </span>
           </label>
         </div>
@@ -287,10 +295,14 @@ export default function Inicio() {
         ) : erro ? (
           <div className="empty-state" role="alert">
             <p>{erro}</p>
-            <button type="button" className="btn-outline" onClick={recarregar}>Tentar novamente</button>
+            <button type="button" className="btn-outline" onClick={recarregar}>
+              Tentar novamente
+            </button>
           </div>
         ) : destaques.length === 0 ? (
-          <p className="empty-state" role="status">Nenhum patrimônio disponível para exibir.</p>
+          <p className="empty-state" role="status">
+            Nenhum patrimônio disponível para exibir.
+          </p>
         ) : (
           <div className="destaques-carousel">
             <button
@@ -319,7 +331,11 @@ export default function Inicio() {
                       aria-label={`Explorar ${item.nome}`}
                     >
                       <figure>
-                        <ImagemPatrimonio src={item.imagemPrincipal} alt={item.nome} loading="lazy" />
+                        <ImagemPatrimonio
+                          src={item.imagemPrincipal}
+                          alt={item.nome}
+                          loading="lazy"
+                        />
                         <VisitacaoPatrimonio item={item} />
                         <span
                           className={`destaque-badge cat-${item.categoria}`}
