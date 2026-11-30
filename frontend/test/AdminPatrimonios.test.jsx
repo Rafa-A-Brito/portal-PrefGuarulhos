@@ -128,6 +128,77 @@ async function edit() {
   return user;
 }
 
+test("FUNC-1B: não confunde acordeões derivados com detalhes e omite coleção intacta", async () => {
+  records[0].detalhes = [];
+  records[0].detalhesVersao = "a".repeat(64);
+  const user = await edit();
+  expect(screen.getAllByLabelText("História (opcional)")).toHaveLength(1);
+  expect(screen.getByText("Nenhuma seção personalizada.")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Salvar", exact: true }));
+  await waitFor(() => expect(calls.some(c => c.method === "patch")).toBe(true));
+  const body = calls.find(c => c.method === "patch").body;
+  expect(body).not.toHaveProperty("detalhes");
+  expect(body.detalhesVersao).toBe("a".repeat(64));
+});
+
+test("FUNC-1B: teclado adiciona, edita, ordena e mantém ícone legado e IDs", async () => {
+  const sid = "66666666-6666-4666-8666-666666666666";
+  records[0].detalhes = [{ id: sid, titulo: "Original", texto: "Texto original", icone: "localizacao", ordem: 0 }];
+  records[0].detalhesVersao = "a".repeat(64);
+  const user = await edit();
+  expect(screen.getByLabelText("Ícone da seção 1").value).toBe("localizacao");
+  screen.getByRole("button", { name: "Adicionar seção" }).focus();
+  await user.keyboard("{Enter}");
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Título da seção 2")));
+  await user.type(document.activeElement, "Nova");
+  await user.tab(); await user.type(document.activeElement, "Memória nova");
+  await user.selectOptions(screen.getByLabelText("Ícone da seção 2"), "tempo");
+  await user.click(screen.getByRole("button", { name: "Mover seção 2 para cima" }));
+  await waitFor(() => expect(document.activeElement.textContent).toBe("Seção 1 — Nova"));
+  await user.click(screen.getByRole("button", { name: "Salvar", exact: true }));
+  await waitFor(() => expect(calls.some(c => c.method === "patch")).toBe(true));
+  const body = calls.find(c => c.method === "patch").body;
+  expect(body.detalhes).toEqual([{ titulo: "Nova", texto: "Memória nova", icone: "tempo" }, { id: sid, titulo: "Original", texto: "Texto original", icone: "localizacao" }]);
+  expect(body.detalhesVersao).toBe("a".repeat(64));
+});
+
+test("FUNC-1B: remoção confirmada envia [] e limpeza dos textos envia null", async () => {
+  records[0].detalhes = [{ id: "66666666-6666-4666-8666-666666666666", titulo: "Original", texto: "Texto", icone: null }];
+  records[0].detalhesVersao = "a".repeat(64);
+  const user = await edit();
+  window.confirm.mockReturnValueOnce(false);
+  await user.click(screen.getByRole("button", { name: "Remover seção 1" }));
+  expect(screen.getByLabelText("Título da seção 1").value).toBe("Original");
+  await user.click(screen.getByRole("button", { name: "Remover seção 1" }));
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("button", { name: "Adicionar seção" })));
+  await user.clear(screen.getByLabelText("História (opcional)"));
+  await user.clear(screen.getByLabelText("Importância cultural (opcional)"));
+  await user.click(screen.getByRole("button", { name: "Salvar", exact: true }));
+  await waitFor(() => expect(calls.some(c => c.method === "patch")).toBe(true));
+  expect(calls.find(c => c.method === "patch").body).toMatchObject({ detalhes: [], historia: null, importanciaCultural: null });
+});
+
+test("FUNC-1B: conflito mantém rascunho local e não tenta sobrescrever automaticamente", async () => {
+  records[0].detalhesVersao = "a".repeat(64);
+  const user = await edit();
+  await user.click(screen.getByRole("button", { name: "Adicionar seção" }));
+  fireEvent.change(screen.getByLabelText("Título da seção 1"), { target: { value: "Meu título" } });
+  fireEvent.change(screen.getByLabelText("Texto da seção 1"), { target: { value: "Meu texto" } });
+  hook = config => config.method === "patch" ? rejectApi(config, 409, "Os acordeões foram alterados por outra edição.") : null;
+  await user.click(screen.getByRole("button", { name: "Salvar", exact: true }));
+  await screen.findByText("Os acordeões foram alterados por outra edição.");
+  expect(screen.getByLabelText("Título da seção 1").value).toBe("Meu título");
+  expect(calls.filter(c => c.method === "patch")).toHaveLength(1);
+  expect(screen.getByRole("button", { name: "Adicionar seção" }).disabled).toBe(false);
+});
+
+test("FUNC-1B: cadastro novo mantém gerenciamento desabilitado antes do UUID", async () => {
+  const user = await load();
+  await user.click(screen.getByRole("button", { name: "Novo patrimônio" }));
+  await screen.findByText("Salve o patrimônio para habilitar as seções personalizadas.");
+  expect(screen.getByRole("button", { name: "Adicionar seção" }).closest("fieldset").disabled).toBe(true);
+});
+
 test("troca pendente mantém o editor inerte e falha preserva o rascunho local", async () => {
   const user = await edit();
   fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Nome ainda não salvo" } });

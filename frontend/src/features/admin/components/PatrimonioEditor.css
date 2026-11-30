@@ -72,3 +72,14 @@
 .patrimonio-editor-erro .admin-form-acoes {
   justify-content: center;
 }
+.admin-acordeoes { min-width: 0; overflow-wrap: anywhere; }
+.admin-acordeoes fieldset { min-width: 0; margin: 1rem 0; padding: 1rem; border: 1px solid #64748b; border-radius: 8px; }
+.admin-acordeoes legend { font-weight: 700; }
+.admin-acordeoes label { display: block; margin-top: .75rem; }
+.admin-form .admin-acordeoes fieldset input, .admin-form .admin-acordeoes fieldset select, .admin-form .admin-acordeoes fieldset textarea { box-sizing: border-box; width: 100%; min-height: 44px; }
+.admin-form .admin-acordeoes button { min-width: 44px; min-height: 44px; white-space: normal; }
+.admin-acordeoes-lista { list-style: none; padding: 0; margin: 1rem 0; }
+.admin-acordeoes-lista > li { border-top: 1px solid #64748b; padding: 1rem 0; }
+.admin-acordeoes-acoes { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: 1rem; }
+.admin-form .admin-acordeoes :focus-visible, .admin-form .admin-acordeoes h4:focus { outline: 3px solid #075985; outline-offset: 3px; }
+@media (max-width: 480px) { .admin-acordeoes fieldset { padding: .65rem; } .admin-acordeoes-acoes button { width: 100%; } }

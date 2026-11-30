@@ -20,6 +20,7 @@ import NotFoundError from "../errors/NotFoundError.js";
 import ConflictError from "../errors/ConflictError.js";
 import { legadoEditorial } from "../utils/identidadeEditorial.js";
 import { dadosVisitacao, dataVisitacao } from "../utils/visitacaoPatrimonio.js";
+import { prepararDetalhes, versaoDetalhes } from "../utils/detalhesPatrimonio.js";
 
 export const getRow = (id) =>
     find(store.patrimonios, id, "Patrimônio não encontrado.", "PATRIMONIO_NOT_FOUND");
@@ -75,6 +76,7 @@ export function patrimonioDto(row, admin = true, detail = true) {
             importanciaCultural: row.importanciaCultural,
             updatedAt: row.updatedAt,
             detalhes: clone(row.detalhes),
+            detalhesVersao: versaoDetalhes(row),
             documentos: clone(row.documentos),
             fatos: clone([...row.fatos].sort(byOrder)),
             ligacoes: row.ligacoes
@@ -254,6 +256,7 @@ export async function createPatrimonio(input, createdBy) {
 export async function updatePatrimonio(id, data, user) {
     const row = getRow(id);
     editable(row, user);
+    const detalhesFinais = prepararDetalhes(row, data);
     validateRelations(data, row);
     let localizacao = row.localizacao;
     if (data.localizacao) {
@@ -268,12 +271,15 @@ export async function updatePatrimonio(id, data, user) {
         localizacao = { id: localizacao?.id ?? randomUUID(), patrimonioId: id, ...merged };
     }
     const before = patrimonioDto(row);
-    Object.assign(row, clone(data), dadosVisitacao(data), {
+    const { detalhes, detalhesVersao, ...fields } = data;
+    const next = { ...row, ...clone(fields), ...dadosVisitacao(data),
+        ...(detalhesFinais !== undefined && { detalhes: detalhesFinais }),
         localizacao,
         updatedBy: user.id,
         updatedAt: new Date(),
-    });
-    audit(user, "PATRIMONIO_UPDATE", "Patrimonio", id, before, patrimonioDto(row));
+    };
+    audit(user, "PATRIMONIO_UPDATE", "Patrimonio", id, before, patrimonioDto(next));
+    Object.assign(row, next);
     return patrimonioDto(row);
 }
 export async function changePatrimonioStatus(id, status, user) {

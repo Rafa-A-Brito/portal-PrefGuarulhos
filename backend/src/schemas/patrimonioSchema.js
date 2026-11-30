@@ -140,9 +140,25 @@ export const adminListPatrimoniosQuerySchema = listPatrimoniosQuerySchema.extend
 export const patrimonioIdParamsSchema = z.strictObject({ id: z.uuid() });
 
 const nonEmpty = (data) => Object.keys(data).length > 0;
+export const detalhesSchema = z.array(z.strictObject({
+    id: z.uuid().optional(),
+    titulo: z.string().trim().min(1, "Informe o título da seção.").max(200),
+    texto: z.string().trim().min(1, "Informe o texto da seção.").max(20000),
+    icone: z.string().min(1).max(64).nullable().optional(),
+})).max(40, "Informe no máximo 40 seções personalizadas.").superRefine((itens, context) => {
+    if (Buffer.byteLength(JSON.stringify(itens), "utf8") > 80000)
+        context.addIssue({ code: "custom", message: "As seções personalizadas excedem o limite conjunto de 80 KB." });
+    const ids = itens.flatMap((item) => item.id ? [item.id] : []);
+    if (new Set(ids).size !== ids.length)
+        context.addIssue({ code: "custom", message: "Não repita IDs de seções." });
+});
 export const updatePatrimonioSchema = createPatrimonioFieldsSchema
     .partial()
     .extend({
+        historia: createPatrimonioFieldsSchema.shape.historia.nullable(),
+        importanciaCultural: createPatrimonioFieldsSchema.shape.importanciaCultural.nullable(),
+        detalhes: detalhesSchema.optional(),
+        detalhesVersao: z.string().regex(/^[a-f0-9]{64}$/).optional(),
         situacao: z.enum(Object.values(SituacaoPatrimonio)).optional(),
         statusVisitacao: z.enum(Object.values(StatusVisitacao)).optional(),
         localizacao: localizacaoFieldsSchema
@@ -161,6 +177,11 @@ export const updatePatrimonioSchema = createPatrimonioFieldsSchema
     })
     .refine(nonEmpty, "Informe algum campo para atualizar.")
     .superRefine((dados, context) => {
+        if (dados.detalhes !== undefined && dados.detalhesVersao === undefined)
+            context.addIssue({ code: "custom", path: ["detalhesVersao"], message: "Informe a versão dos acordeões carregada pelo editor." });
+        if (dados.detalhesVersao !== undefined && dados.detalhes === undefined &&
+            dados.historia === undefined && dados.importanciaCultural === undefined)
+            context.addIssue({ code: "custom", path: ["detalhesVersao"], message: "Envie a versão junto com o conteúdo dos acordeões." });
         if (
             dados.categoriasAdicionais &&
             new Set(dados.categoriasAdicionais).size !== dados.categoriasAdicionais.length

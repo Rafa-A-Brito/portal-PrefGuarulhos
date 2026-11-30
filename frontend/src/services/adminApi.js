@@ -75,7 +75,8 @@ export async function listarPatrimoniosAdmin() {
 /** Detalhe completo (com descricao, historia...) pelo UUID. */
 export async function buscarPatrimonioAdmin(uuid) {
   const { data } = await api.get(`/admin/patrimonios/${uuid}`);
-  return normalizarPatrimonio(data.data);
+  // A edição precisa da coleção persistida, sem os acordeões derivados públicos.
+  return { ...normalizarPatrimonio(data.data), detalhes: data.data.detalhes ?? [], detalhesVersao: data.data.detalhesVersao };
 }
 
 export async function criarPatrimonio(dados) {

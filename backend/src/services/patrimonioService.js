@@ -16,6 +16,7 @@ import {
     AUDIT_ENTITIES as E,
 } from "../utils/auditoria.js";
 import { dadosVisitacao, dataVisitacao } from "../utils/visitacaoPatrimonio.js";
+import { prepararDetalhes, versaoDetalhes } from "../utils/detalhesPatrimonio.js";
 
 const MAX_SLUG_ATTEMPTS = 1000;
 
@@ -31,6 +32,7 @@ function achatarCategorias(patrimonio) {
     const { categoriasAdicionais, ...resto } = patrimonio;
     return {
         ...resto,
+        ...(Array.isArray(resto.detalhes) && { detalhesVersao: versaoDetalhes(resto) }),
         ...(Object.hasOwn(resto, "raioProtecaoEntornoMetros") && {
             raioProtecaoEntornoMetros:
                 resto.raioProtecaoEntornoMetros == null
@@ -410,7 +412,8 @@ export async function updatePatrimonio(id, data, user) {
                     if (encontradas.length !== adicionaisIds.length)
                         throw new BadRequestError("Categoria adicional não encontrada.");
                 }
-                const { localizacao, categoriasAdicionais, ...fields } = data;
+                const detalhesFinais = prepararDetalhes(current, data);
+                const { localizacao, categoriasAdicionais, detalhes, detalhesVersao, ...fields } = data;
                 let locationUpdate;
                 if (localizacao !== undefined) {
                     validarParDeCoordenadas(localizacao);
@@ -431,6 +434,14 @@ export async function updatePatrimonio(id, data, user) {
                         ...fields,
                         ...dadosVisitacao(data),
                         updatedBy: user.id,
+                        ...(detalhesFinais !== undefined && {
+                            detalhes: {
+                                deleteMany: { id: { notIn: detalhesFinais.map((item) => item.id) } },
+                                update: detalhesFinais.filter((item) => detalhes.some((input) => input.id === item.id))
+                                    .map(({ id: itemId, ...campos }) => ({ where: { id: itemId }, data: campos })),
+                                create: detalhesFinais.filter((item) => !detalhes.some((input) => input.id === item.id)),
+                            },
+                        }),
                         ...(locationUpdate && { localizacao: locationUpdate }),
                         ...(categoriasAdicionais !== undefined && {
                             categoriasAdicionais: {

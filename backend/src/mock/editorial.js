@@ -72,8 +72,8 @@ function record(c, p, user, verb, id, before, after) {
 export async function listarEditorial(tipo, id, user) {
     role(user);
     config(tipo);
-    return getRow(id)
-        [tipo].map((r) => dto(tipo, r))
+    return getRow(id)[tipo]
+        .map((r) => dto(tipo, r))
         .sort(byOrder);
 }
 export async function criarEditorial(tipo, id, input, user) {

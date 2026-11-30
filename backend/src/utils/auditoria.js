@@ -202,6 +202,10 @@ export function auditValues(entity, source) {
         else result[key] = url;
     }
     if (entity === AUDIT_ENTITIES.PATRIMONIO) {
+        if (Array.isArray(source.detalhes))
+            result.detalhes = source.detalhes
+                .map((item) => pick(item, ["id", "titulo", "texto", "icone", "ordem"]))
+                .sort((a, b) => (a.ordem ?? 0) - (b.ordem ?? 0) || (a.id ?? "").localeCompare(b.id ?? ""));
         if (Object.hasOwn(result, "previsaoReabertura"))
             result.previsaoReabertura = dataVisitacao(source.previsaoReabertura);
         if (Object.hasOwn(source, "localizacao"))

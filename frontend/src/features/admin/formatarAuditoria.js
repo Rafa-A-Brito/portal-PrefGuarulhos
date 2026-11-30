@@ -86,6 +86,7 @@ const campos = {
     "descricaoResumida",
     "historia",
     "importanciaCultural",
+    "detalhes",
     "situacao",
     "statusVisitacao",
     "motivoRestricao",
@@ -179,6 +180,7 @@ const rotulos = {
   descricaoResumida: "Resumo",
   historia: "História",
   importanciaCultural: "Importância cultural",
+  detalhes: "Seções personalizadas dos acordeões",
   situacao: "Conservação",
   status: "Publicação",
   categoriaId: "Categoria principal (ID)",
@@ -386,6 +388,8 @@ function valor(v, campo) {
   if (typeof v === "string") return urls.has(campo) ? urlSegura(v, campo) : v;
   if (Array.isArray(v)) {
     if (!v.length) return "Lista vazia";
+    if (campo === "detalhes")
+      return v.map((item) => `Posição: ${Number.isInteger(item?.ordem) ? item.ordem + 1 : "Não disponível"} · ID: ${idAuditoria(item?.id)}\nTítulo: ${texto(item?.titulo)}\nÍcone: ${texto(item?.icone) || "Padrão (livro)"}\nTexto: ${texto(item?.texto)}`).join("\n\n");
     if (
       ["categoriasAdicionais", "principais", "principaisSubstituidas"].includes(
         campo,

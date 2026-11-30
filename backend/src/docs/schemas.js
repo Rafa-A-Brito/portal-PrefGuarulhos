@@ -936,6 +936,32 @@ schemas.DocumentoPatch = (() => {
 
 schemasOrganizacaoEditorial(schemas);
 
+schemas.SecaoAcordeaoInput = {
+    type: "object", additionalProperties: false, required: ["titulo", "texto"],
+    properties: {
+        id: { type: "string", format: "uuid", description: "UUID existente deste patrimônio; omitir em seções novas. IDs distintos." },
+        titulo: { type: "string", minLength: 1, maxLength: 200, description: "Título não vazio após trim." },
+        texto: { type: "string", minLength: 1, maxLength: 20000, description: "Texto literal não vazio após trim; linha em branco separa parágrafos." },
+        icone: { type: "string", nullable: true, minLength: 1, maxLength: 64, description: "historia, tempo, arquitetura, importancia, gente, ensino, natureza, tradicao, fe, musica, processo, alerta ou hoje. null/omissão usa livro. Chave desconhecida somente se preservada no mesmo ID existente." },
+    },
+};
+schemas.SecaoAcordeao = {
+    type: "object", required: ["id", "titulo", "texto", "icone", "ordem"],
+    properties: { ...schemas.SecaoAcordeaoInput.properties, ordem: { type: "integer", description: "Ordem persistida; no PATCH é derivada da sequência recebida, iniciando em zero." } },
+};
+const detalhesVersaoSchema = { type: "string", pattern: "^[a-f0-9]{64}$", description: "Token opaco do conteúdo atual (textos principais e seções). Obrigatório ao enviar detalhes, inclusive []. Enviar o valor do GET administrativo sem recalcular. Conflito de edição retorna 409 DETALHES_CONFLICT; reler e reconciliar antes de salvar, sem retry automático." };
+for (const nome of ["PatrimonioDetalhe", "PatrimonioAdmin"]) {
+    schemas[nome].properties.detalhes = { type: "array", items: ref("SecaoAcordeao") };
+    schemas[nome].properties.detalhesVersao = { ...detalhesVersaoSchema };
+}
+Object.assign(schemas.PatrimonioPatch.properties, {
+    historia: nullable({ ...schemas.PatrimonioRequest.properties.historia }),
+    importanciaCultural: nullable({ ...schemas.PatrimonioRequest.properties.importanciaCultural }),
+    detalhes: { type: "array", maxItems: 40, items: ref("SecaoAcordeaoInput"), description: "Coleção final: omissão preserva; [] remove só as seções personalizadas. Criação, edição, remoção e ordem atômicas; IDs mantidos. Requer detalhesVersao." },
+    detalhesVersao: { ...detalhesVersaoSchema },
+});
+schemas.PatrimonioPatch.description += " null limpa historia/importanciaCultural; omissão preserva. detalhes requer detalhesVersao; a versão isolada não é aceita. Coleção serializada limitada a 80.000 bytes UTF-8; corpo HTTP continua limitado a 100 KB. Pode também proteger edição dos textos principais. Sem alteração efetiva não gera evento de auditoria.";
+
 const raioProtecaoEntorno = {
     type: "number", format: "double", nullable: true, minimum: 0, exclusiveMinimum: true,
     maximum: 999999999.999, multipleOf: 0.001, example: 100,

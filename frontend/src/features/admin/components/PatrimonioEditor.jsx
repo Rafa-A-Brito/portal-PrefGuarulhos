@@ -25,6 +25,7 @@ import { listarCategorias } from "../../../services/patrimoniosApi";
 import * as adminApi from "../../../services/adminApi";
 import * as referenciasApi from "../../../services/referenciasApi";
 import AdminLigacoes from "./AdminLigacoes";
+import ConteudoAcordeoes from "./ConteudoAcordeoes";
 import OrganizacaoEditorial from "./OrganizacaoEditorial";
 import { STATUS_VISITACAO, restricaoVisitacao } from "../../visitacao";
 import { dadosRaioProtecao } from "../../raioProtecao";
@@ -93,6 +94,7 @@ const FORMULARIO_VAZIO = {
   descricaoResumida: "",
   historia: "",
   importanciaCultural: "",
+  detalhes: [],
 };
 
 // "07162160" -> "07162-160" (aceita colar com ou sem traço)
@@ -152,6 +154,7 @@ function paraFormulario(patrimonio) {
     descricaoResumida: patrimonio.resumo ?? "",
     historia: patrimonio.historia || "",
     importanciaCultural: patrimonio.importanciaCultural || "",
+    detalhes: (patrimonio.detalhes ?? []).map(({ id, titulo, texto, icone }) => ({ id, titulo, texto, icone: icone ?? null })),
   };
 }
 export default function PatrimonioEditor({
@@ -192,6 +195,7 @@ export default function PatrimonioEditor({
   const [formulario, setFormulario] = useState(FORMULARIO_VAZIO);
   // Foto do formulário logo após carregar/salvar: base do "há alterações?".
   const [formularioBase, setFormularioBase] = useState(null);
+  const [detalhesVersao, setDetalhesVersao] = useState(null);
   const {
     feedbackCep,
     alterarCep,
@@ -372,6 +376,7 @@ export default function PatrimonioEditor({
         }
 
         const preenchido = paraFormulario(detalhe);
+        setDetalhesVersao(detalhe.detalhesVersao ?? null);
         reiniciarCep(preenchido);
         aplicarFormulario(preenchido);
         setImagens(detalhe.imagens ?? []);
@@ -458,6 +463,17 @@ export default function PatrimonioEditor({
     e.preventDefault();
     if (ocupado || !editandoId) return;
     setErroFormulario(null);
+
+    const baseAcordeoes = formularioBase ? JSON.parse(formularioBase) : FORMULARIO_VAZIO;
+    const detalhesMudaram = JSON.stringify(formulario.detalhes) !== JSON.stringify(baseAcordeoes.detalhes);
+    if (detalhesMudaram && formulario.detalhes.some((item) => !item.titulo.trim() || !item.texto.trim())) {
+      setErroFormulario("Preencha título e texto de todas as seções personalizadas.");
+      return;
+    }
+    if (detalhesMudaram && new Blob([JSON.stringify(formulario.detalhes)]).size > 80000) {
+      setErroFormulario("As seções personalizadas excedem o limite conjunto de 80 KB.");
+      return;
+    }
 
     let dadosRaio;
     try {
@@ -578,8 +594,13 @@ export default function PatrimonioEditor({
         previsaoReabertura: restricaoVisitacao(formulario.statusVisitacao)
           ? formulario.previsaoReabertura || null
           : null,
-        historia: opcional(formulario.historia),
-        importanciaCultural: opcional(formulario.importanciaCultural),
+        ...Object.fromEntries(["historia", "importanciaCultural"]
+          .map((campo) => [campo, opcional(formulario[campo]) ?? (editandoId !== "novo" && formulario[campo] !== baseAcordeoes[campo] ? null : undefined)])),
+        ...(detalhesMudaram && editandoId !== "novo" && {
+          detalhes: formulario.detalhes.map(({ id, titulo, texto, icone }) => ({ ...(id && { id }), titulo: titulo.trim(), texto: texto.trim(), icone })),
+        }),
+        ...(editandoId !== "novo" && detalhesVersao && (detalhesMudaram || formulario.historia.trim() || formulario.importanciaCultural.trim() ||
+          formulario.historia !== baseAcordeoes.historia || formulario.importanciaCultural !== baseAcordeoes.importanciaCultural) && { detalhesVersao }),
         localizacao: {
           endereco: formulario.endereco.trim(),
           numero: opcional(formulario.numero),
@@ -615,7 +636,12 @@ export default function PatrimonioEditor({
 
       // Gravou: o que está no formulário passa a ser o "salvo". Quem usa o
       // editor decide o que fazer em seguida (fechar, recarregar a lista...).
-      setFormularioBase(JSON.stringify(formulario));
+      const salvo = { ...formulario, detalhes: atualizado.detalhes
+        ? atualizado.detalhes.map(({ id, titulo, texto, icone }) => ({ id, titulo, texto, icone: icone ?? null }))
+        : formulario.detalhes };
+      setFormulario(salvo);
+      setFormularioBase(JSON.stringify(salvo));
+      setDetalhesVersao(atualizado.detalhesVersao ?? detalhesVersao);
       await onSaved?.({ uuid: editandoId, criado: false, dados: atualizado });
     } catch (err) {
       setErroFormulario(adminApi.extrairMensagemDeErro(err));
@@ -1572,6 +1598,7 @@ export default function PatrimonioEditor({
               )}
             </div>
           )}
+          <ConteudoAcordeoes itens={formulario.detalhes} onChange={(itens) => atualizar("detalhes", itens)} novo={editandoId === "novo"} ocupado={ocupado}>
           <label className="admin-form-col-2">
             História (opcional)
             <textarea
@@ -1589,6 +1616,7 @@ export default function PatrimonioEditor({
               onChange={(e) => atualizar("importanciaCultural", e.target.value)}
             />
           </label>
+          </ConteudoAcordeoes>
         </div>
 
         {erroFormulario && (
