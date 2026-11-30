@@ -46,7 +46,7 @@ test("URLs vazias no card fixo são filtradas sem alterar o contador original", 
 
 test("pesquisa continua navegando com o termo digitado", async () => {
   const user = userEvent.setup(); inicio();
-  await user.type(screen.getByRole("textbox", {name:"Buscar patrimônios no acervo"}), "Casa histórica");
+  await user.type(screen.getByRole("combobox", {name:"Buscar patrimônios no acervo"}), "Casa histórica");
   await user.click(screen.getByRole("button", {name:/^Buscar/}));
   expect(screen.getByTestId("local").textContent).toBe("/patrimonios?busca=Casa%20hist%C3%B3rica");
 });
@@ -56,7 +56,7 @@ test("filtro de destaques usa categorias da API sem alterar o card fixo", async 
   const patrimonios = [...itens, {...itens[0], id:"ambiental", nome:"Parque", categoria:"ambiental"}];
   render(<MemoryRouter><PatrimoniosContext.Provider value={{patrimonios, categorias:{historico:2,ambiental:1}}}><Inicio /></PatrimoniosContext.Provider></MemoryRouter>);
   document.querySelector(".destaques-track").scrollTo = vi.fn();
-  await user.selectOptions(screen.getByRole("combobox"), "ambiental");
+  await user.selectOptions(screen.getByRole("combobox", { name: "Filtrar destaques por categoria" }), "ambiental");
   expect(screen.getAllByRole("article")).toHaveLength(1);
   expect(screen.getByRole("heading", {name:"Parque"})).toBeTruthy();
   expect(screen.getByText(heroDestaqueMock.nome)).toBeTruthy();

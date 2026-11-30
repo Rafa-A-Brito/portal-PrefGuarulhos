@@ -19,6 +19,7 @@ import { usePatrimoniosContext } from "../../hooks/usePatrimoniosContext";
 import VisitacaoPatrimonio from "../../components/VisitacaoPatrimonio/VisitacaoPatrimonio";
 import SituacaoPatrimonio from "../../features/patrimonio/SituacaoPatrimonio";
 import ImagemPatrimonio from "../../components/ImagemPatrimonio";
+import BuscaPatrimonios from "../../components/BuscaPatrimonios/BuscaPatrimonios";
 
 export default function Mapa() {
   const {
@@ -37,6 +38,10 @@ export default function Mapa() {
   const filtrados = useMemo(
     () => filtrarPatrimonios(patrimonios, { categoria: filtro, busca }),
     [patrimonios, filtro, busca],
+  );
+  const candidatosBusca = useMemo(
+    () => filtrarPatrimonios(patrimonios, { categoria: filtro }),
+    [patrimonios, filtro],
   );
 
   const [resumoResultados, setResumoResultados] = useState("");
@@ -149,10 +154,14 @@ export default function Mapa() {
           <div className="mapa-toolbar">
             <div className="mapa-search">
               <MagnifyingGlassIcon width={16} height={16} />
-              <input
+              <BuscaPatrimonios
+                itens={candidatosBusca}
+                carregando={carregando}
+                erro={erro}
                 aria-label="Pesquisar patrimônios no mapa por nome, bairro ou CEP"
                 value={busca}
-                onChange={(e) => handleBusca(e.target.value)}
+                onChange={handleBusca}
+                onSelecionar={setSelecionado}
                 placeholder="Pesquisar por nome, bairro ou CEP..."
               />
             </div>

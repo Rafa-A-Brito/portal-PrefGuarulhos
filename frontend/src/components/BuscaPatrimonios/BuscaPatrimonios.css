@@ -1,0 +1,22 @@
+.busca-patrimonios { position: relative; flex: 1; min-width: 0; }
+.busca-patrimonios input { box-sizing: border-box; width: 100%; min-width: 0; }
+.busca-patrimonios-anuncio { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+/* O recorte do banner não deve esconder as opções que ultrapassam sua borda. */
+.inicio-hero:has(.busca-patrimonios-popup) { overflow: visible; z-index: 5; }
+.busca-patrimonios-popup {
+  position: absolute; z-index: 50; top: calc(100% + 10px); left: 0; right: 0;
+  min-width: 0; max-height: min(360px, 50vh); overflow-y: auto;
+  background: #fff; color: #20283a; border: 1px solid #64748b;
+  border-radius: 8px; box-shadow: 0 8px 24px #16223926; text-align: left;
+  overflow-wrap: anywhere;
+}
+.busca-patrimonios-mensagem { padding: 10px 12px; margin: 0; font-size: 13px; line-height: 1.4; }
+.busca-patrimonios-popup ul { list-style: none; margin: 0; padding: 0; }
+.busca-patrimonios-popup [role="option"] { display: flex; flex-direction: column; justify-content: center; gap: 3px; min-height: 44px; padding: 8px 12px; cursor: pointer; border-top: 1px solid #e2e8f0; }
+.busca-patrimonios-popup [role="option"] strong { font-size: 14px; line-height: 1.4; }
+.busca-patrimonios-popup [role="option"] span { font-size: 12px; line-height: 1.4; }
+.busca-patrimonios-popup [role="option"]:hover,
+.busca-patrimonios-popup [aria-selected="true"] { background: #e6edf7; color: #18243c; box-shadow: inset 3px 0 #234c81; }
+.navbar-busca .busca-patrimonios { width: clamp(140px, 22vw, 220px); }
+.navbar-busca .busca-patrimonios input { width: 100%; }
+@media (max-width: 640px) { .navbar-busca .busca-patrimonios { width: 38vw; } }

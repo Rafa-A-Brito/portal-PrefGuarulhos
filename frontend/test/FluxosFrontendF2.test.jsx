@@ -53,7 +53,7 @@ test.each([
   ["mapa", <Mapa />, "/mapa", /Pesquisar patrimônios no mapa/],
 ])("%s acompanha URL, voltar e avançar sem desmontar", async (_, elemento, caminho, nome) => {
   abrir(elemento, `${caminho}?busca=Casa+1`);
-  const busca = screen.getByRole("textbox", { name: nome });
+  const busca = screen.getByRole("combobox", { name: nome });
   expect(busca.value).toBe("Casa 1");
   fireEvent.click(screen.getByRole("button", { name: "Pesquisar pela URL" }));
   expect(busca.value).toBe("Casa 9");
@@ -68,7 +68,7 @@ test("digitação substitui a entrada atual, preserva filtros e reinicia pagina�
   abrir(<Patrimonios />, "/patrimonios?categoria=historico&regiao=centro&pagina=2&origem=teste");
   expect(screen.getByRole("heading", { name: "Casa 5" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Pesquisar pela URL" }));
-  const busca = screen.getByRole("textbox", { name: /Buscar patrimônios por nome/ });
+  const busca = screen.getByRole("combobox", { name: /Buscar patrimônios por nome/ });
   fireEvent.change(busca, { target: { value: "Casa 2" } });
   fireEvent.change(busca, { target: { value: "Casa 3" } });
   expect(parametros().get("regiao")).toBe("centro");

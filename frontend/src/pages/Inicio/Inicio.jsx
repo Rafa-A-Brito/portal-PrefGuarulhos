@@ -15,6 +15,7 @@ import {
 } from "@heroicons/react/24/solid";
 import SituacaoPatrimonio from "../../features/patrimonio/SituacaoPatrimonio";
 import ImagemPatrimonio from "../../components/ImagemPatrimonio";
+import BuscaPatrimonios from "../../components/BuscaPatrimonios/BuscaPatrimonios";
 import { normalizarUrlImagem } from "../../utils/urlImagem";
 import { heroDestaqueMock } from "../../features/mocks/destaquesMock";
 import VisitacaoPatrimonio from "../../components/VisitacaoPatrimonio/VisitacaoPatrimonio";
@@ -146,10 +147,13 @@ export default function Inicio() {
                 height={18}
                 className="searchbar-icon"
               />
-              <input
-                type="text"
+              <BuscaPatrimonios
+                itens={patrimonios}
+                carregando={carregando}
+                erro={erro}
                 value={termoBusca}
-                onChange={(e) => setTermoBusca(e.target.value)}
+                onChange={setTermoBusca}
+                onSelecionar={(item) => navigate(`/patrimonios/${item.id}`)}
                 aria-label="Buscar patrimônios no acervo"
                 placeholder="Busque por nome, bairro, CEP ou categoria..."
               />

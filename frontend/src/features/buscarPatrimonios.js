@@ -6,7 +6,7 @@
  */
 const REGEX_DIACRITICOS = new RegExp("[\\u0300-\\u036f]", "g");
 
-function normalizarTexto(valor) {
+export function normalizarTexto(valor) {
   return (valor ?? "")
     .toString()
     .normalize("NFD")

@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../hooks/useAuth";
+import { PatrimoniosContext } from "../../context/patrimoniosContextInstance";
+import BuscaPatrimonios from "../BuscaPatrimonios/BuscaPatrimonios";
 import {
   Bars3Icon,
   XMarkIcon,
@@ -10,6 +12,7 @@ import {
 
 export default function Navbar() {
   const navigate = useNavigate();
+  const catalogo = useContext(PatrimoniosContext);
   const { autenticado, carregando } = useAuth();
   const [menuAberto, setMenuAberto] = useState(false);
   const [buscaAberta, setBuscaAberta] = useState(false);
@@ -91,12 +94,19 @@ export default function Navbar() {
         {buscaAberta ? (
           <form className="navbar-busca" onSubmit={buscar}>
             <MagnifyingGlassIcon width={16} height={16} />
-            <input
-              type="text"
+            <BuscaPatrimonios
+              itens={catalogo?.patrimonios ?? []}
+              carregando={catalogo?.carregando}
+              erro={catalogo?.erro}
+              aria-label="Buscar patrimônios pelo menu"
               autoFocus
               placeholder="Buscar patrimônios..."
               value={termoBusca}
-              onChange={(e) => setTermoBusca(e.target.value)}
+              onChange={setTermoBusca}
+              onSelecionar={(item) => {
+                navigate(`/patrimonios/${item.id}`);
+                fecharBusca();
+              }}
             />
             <button
               type="button"

@@ -10,6 +10,7 @@ import {
 } from "@heroicons/react/24/outline";
 
 import FiltroBar from "../../features/mapa/FiltroBar";
+import BuscaPatrimonios from "../../components/BuscaPatrimonios/BuscaPatrimonios";
 
 import PlaquetaCard from "../../features/mapa/PlaquetaCard";
 
@@ -87,6 +88,11 @@ export default function Patrimonios() {
       ),
     [filtro, busca, patrimonios, regiao, somenteFavoritos, favoritos],
   );
+  const candidatosBusca = useMemo(() =>
+    filtrarPatrimonios(patrimonios, { categoria: filtro }).filter((item) =>
+      (!regiao || item.regiao?.slug === regiao) &&
+      (!somenteFavoritos || favoritos.has(item.id))),
+  [patrimonios, filtro, regiao, somenteFavoritos, favoritos]);
   // Bens por região, calculados da lista que o contexto já carregou.
   const contagemPorRegiao = useMemo(() => {
     const contagem = {};
@@ -201,10 +207,13 @@ export default function Patrimonios() {
         <div className="mapa-search patrimonios-search">
           <MagnifyingGlassIcon width={16} height={16} />
 
-          <input
+          <BuscaPatrimonios
+            itens={candidatosBusca}
+            carregando={carregando}
+            erro={erro}
             aria-label="Buscar patrimônios por nome, bairro, endereço ou CEP"
             value={busca}
-            onChange={(e) => handleBusca(e.target.value)}
+            onChange={handleBusca}
             placeholder="Buscar por nome, bairro, endereço ou CEP..."
           />
         </div>
