@@ -14,7 +14,15 @@ const COR_FUNDO = {
 };
 const COR_FUNCAO = { gerente: styles.funcaoGerente, lider: styles.funcaoLider, admin: styles.funcaoAdmin, dev: styles.funcaoDev };
 
-// Foto com alternativa consistente: iniciais quando não há foto ou quando a imagem falha ao carregar.
+// Centraliza o rosto no círculo com um recorte uniforme (sem distorcer); o deslocamento é limitado para a foto sempre cobrir o avatar.
+function transformacaoAvatar({ x = 50, y = 50, zoom = 1 } = {}) {
+  const z = Math.max(1, zoom);
+  const limite = (z - 1) / 2;
+  const deslocar = (foco) => Math.max(-limite, Math.min(limite, -(foco / 100 - 0.5) * z)) * 100;
+  return `translate(${deslocar(x)}%, ${deslocar(y)}%) scale(${z})`;
+}
+
+// Avatar circular: foto com alternativa de iniciais (mesmo tamanho) quando não há foto ou a imagem falha ao carregar.
 function PainelFoto({ membro }) {
   const [falhou, setFalhou] = useState(false);
   const { foto, nome } = membro;
@@ -22,18 +30,19 @@ function PainelFoto({ membro }) {
     <div className={`${styles.painelFoto} ${COR_FUNDO[membro.fundo]}`}>
       {membro.selo && <span className={`${styles.selo} ${membro.perfil === "gerente" ? styles.seloGerencia : ""}`}>{membro.selo}</span>}
       {foto && !falhou ? (
-        <img
-          className={styles.foto}
-          src={foto.src}
-          width={foto.largura}
-          height={foto.altura}
-          alt={`Retrato de ${nome}`}
-          style={{ objectPosition: foto.posicao }}
-          decoding="async"
-          onError={() => setFalhou(true)}
-        />
+        <span className={styles.avatar}>
+          <img
+            src={foto.src}
+            width={foto.largura}
+            height={foto.altura}
+            alt={`Retrato de ${nome}`}
+            style={{ transform: transformacaoAvatar(foto.enquadramento) }}
+            decoding="async"
+            onError={() => setFalhou(true)}
+          />
+        </span>
       ) : (
-        <span className={styles.iniciais} aria-hidden="true">{membro.iniciais ?? iniciaisDe(nome)}</span>
+        <span className={`${styles.avatar} ${styles.iniciais}`} aria-hidden="true">{membro.iniciais ?? iniciaisDe(nome)}</span>
       )}
     </div>
   );

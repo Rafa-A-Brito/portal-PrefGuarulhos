@@ -28,6 +28,7 @@ export const PILARES = [
 ];
 
 // `perfil` define a cor do marcador da função; `fundo` é a cor do painel da foto (paleta oficial).
+// `enquadramento` ajusta o recorte circular sem alterar o arquivo: x/y = posição do rosto na foto (%), zoom = recorte (1 = foto inteira).
 export const LIDERANCA = [
   {
     id: "arthur-sinnhofer",
@@ -38,7 +39,7 @@ export const LIDERANCA = [
     fundo: "navy",
     foto: {
       src: "/equipe/arthur-sinnhofer.webp",
-      posicao: "center center",
+      enquadramento: { x: 45, y: 31, zoom: 1.2 },
       largura: 200,
       altura: 200,
     },
@@ -52,7 +53,7 @@ export const LIDERANCA = [
     fundo: "verde",
     foto: {
       src: "/equipe/victor-augusto.webp",
-      posicao: "center top",
+      enquadramento: { x: 48, y: 29, zoom: 3.0 },
       largura: 800,
       altura: 800,
     },
@@ -69,7 +70,7 @@ export const INTEGRANTES = [
     fundo: "azul",
     foto: {
       src: "/equipe/ana-paula.webp",
-      posicao: "center top",
+      enquadramento: { x: 59, y: 24, zoom: 2.6 },
       largura: 800,
       altura: 800,
     },
@@ -83,7 +84,7 @@ export const INTEGRANTES = [
     fundo: "laranja",
     foto: {
       src: "/equipe/arthur-augusto.webp",
-      posicao: "center top",
+      enquadramento: { x: 51, y: 24, zoom: 2.2 },
       largura: 800,
       altura: 800,
     },
@@ -96,7 +97,7 @@ export const INTEGRANTES = [
     fundo: "laranjaEscuro",
     foto: {
       src: "/equipe/eduardo-vilaronga.webp",
-      posicao: "center center",
+      enquadramento: { x: 55, y: 34, zoom: 1.2 },
       largura: 800,
       altura: 800,
     },
@@ -109,7 +110,7 @@ export const INTEGRANTES = [
     fundo: "verde",
     foto: {
       src: "/equipe/enzo-bezerra.webp",
-      posicao: "center center",
+      enquadramento: { x: 50, y: 49, zoom: 3.0 },
       largura: 460,
       altura: 460,
     },
@@ -122,7 +123,7 @@ export const INTEGRANTES = [
     fundo: "azul",
     foto: {
       src: "/equipe/fernando-cardoso.webp",
-      posicao: "center top",
+      enquadramento: { x: 53, y: 41, zoom: 1.1 },
       largura: 800,
       altura: 800,
     },
@@ -135,7 +136,7 @@ export const INTEGRANTES = [
     fundo: "oliva",
     foto: {
       src: "/equipe/henrique-bezerra.webp",
-      posicao: "center top",
+      enquadramento: { x: 37, y: 39, zoom: 3.2 },
       largura: 800,
       altura: 800,
     },
@@ -148,7 +149,7 @@ export const INTEGRANTES = [
     fundo: "amarelo",
     foto: {
       src: "/equipe/joao-victor.webp",
-      posicao: "center top",
+      enquadramento: { x: 49, y: 48, zoom: 1.25 },
       largura: 460,
       altura: 460,
     },
@@ -161,7 +162,7 @@ export const INTEGRANTES = [
     fundo: "amarelo",
     foto: {
       src: "/equipe/luiz-gustavo.webp",
-      posicao: "center top",
+      enquadramento: { x: 49, y: 46, zoom: 1.05 },
       largura: 800,
       altura: 800,
     },
@@ -174,7 +175,7 @@ export const INTEGRANTES = [
     fundo: "oliva",
     foto: {
       src: "/equipe/rafael-almeida.webp",
-      posicao: "center center",
+      enquadramento: { x: 68, y: 48, zoom: 1.3 },
       largura: 200,
       altura: 200,
     },
