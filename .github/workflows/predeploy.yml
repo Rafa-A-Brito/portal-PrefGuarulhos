@@ -70,7 +70,7 @@ jobs:
           fi
           echo "TEST_COMPOSE_CREATED=1" >> "$GITHUB_ENV"
           docker compose -f compose.feedback.test.yml -p "$TEST_COMPOSE_PROJECT" up -d --wait db_test
-      - name: Identificar cluster, aplicar 12 migrations e testar F2 e regressões V1/V2
+      - name: Identificar cluster, validar migrations da linhagem ativa e testar F2 e regressões V1/V2
         run: node scripts/homologar_feedback.js completo
       - name: Validar exemplos systemd sem instalar
         working-directory: .

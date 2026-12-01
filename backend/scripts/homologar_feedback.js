@@ -1,10 +1,10 @@
 // Trilho F2: destino novo, identificado, exclusivo; nenhuma recuperação automática.
 import assert from "node:assert/strict";
-import { readFile, readdir, writeFile, stat, mkdir, open } from "node:fs/promises";
+import { readFile, writeFile, stat, mkdir, open } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
 import pg from "pg";
 import { assertTestDatabase } from "./assert-test-db.js";
+import { validarMigrations } from "./validar_migrations.js";
 
 const pasta = new URL("../../.cache/feedback_f2/", import.meta.url);
 async function main(acao = process.argv[2]) {
@@ -85,13 +85,8 @@ async function main(acao = process.argv[2]) {
     try {
         await owner.query("BEGIN READ ONLY");
         const rows = (await owner.query("SELECT migration_name,checksum,finished_at,rolled_back_at FROM _prisma_migrations ORDER BY migration_name")).rows;
-        const dirs = (await readdir("prisma/migrations")).filter(n => /^\d/.test(n)).sort();
-        assert.equal(rows.length, 12); assert.deepEqual(rows.map(r => r.migration_name), dirs);
-        for (const r of rows) {
-            assert.ok(r.finished_at && !r.rolled_back_at);
-            assert.equal(r.checksum, createHash("sha256").update(await readFile(`prisma/migrations/${r.migration_name}/migration.sql`)).digest("hex"));
-        }
-        console.log("12 migrations: nomes, integridade e checksums conferidos.");
+        const quantidade = await validarMigrations(rows);
+        console.log(`${quantidade} migrations da linhagem ativa: nomes, conclusão, ausência de rollback e checksums conferidos.`);
     } finally { await owner.query("ROLLBACK"); await owner.end(); }
     if (acao === "integridade") {
         run(["scripts/test-db.js", "integrity"]);

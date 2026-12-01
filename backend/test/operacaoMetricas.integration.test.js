@@ -1,11 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID, createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
 import pg from "pg";
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { assertTestDatabase } from "../scripts/assert-test-db.js";
+import { validarMigrations } from "../scripts/validar_migrations.js";
 import { conectarOperacao } from "../scripts/metricas_operacao.js";
 import { reterMetricas, registrarSonda } from "../src/services/operacaoMetricasService.js";
 
@@ -50,14 +50,9 @@ test("operação em cluster descartável: migration, retenção, cobertura, conc
             for (let i = 0; i < n; i++) await admin.query("INSERT INTO visualizacoes_unicas_dia VALUES($1,$2,$3)", [dia, uuid, chave(i)]);
             await admin.query("INSERT INTO visualizacoes_totais_dia VALUES($1,$2,$3)", [dia, uuid, n]);
         };
-        await t.test("onze migrations registradas, checksum integral e donos sem DDL para API/operação", async () => {
+        await t.test("migrations da linhagem ativa concluídas, checksum integral e donos sem DDL para API/operação", async () => {
             const { rows } = await admin.query("SELECT migration_name,checksum,finished_at,rolled_back_at FROM _prisma_migrations ORDER BY migration_name");
-            assert.equal(rows.filter(r => r.finished_at && !r.rolled_back_at).length, 12);
-            for (const r of rows) {
-                assert.ok(r.finished_at || r.rolled_back_at);
-                const sql = await readFile(new URL(`../prisma/migrations/${r.migration_name}/migration.sql`, import.meta.url));
-                assert.equal(createHash("sha256").update(sql).digest("hex"), r.checksum);
-            }
+            await validarMigrations(rows);
             assert.equal((await admin.query("SELECT tableowner FROM pg_tables WHERE tablename='operacao_metricas'")).rows[0].tableowner, "portal_migrator");
             for (const c of [api, op]) {
                 const { rows: [r] } = await c.query("SELECT rolsuper,rolcreatedb,rolcreaterole,rolbypassrls FROM pg_roles WHERE rolname=current_user");
