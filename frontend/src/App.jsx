@@ -14,6 +14,7 @@ import PatrimonioDetalhe from "./pages/PatrimonioDetalhe/PatrimonioDetalhe";
 import Contato from "./pages/Contato/Contato";
 import Feedback from "./pages/Feedback/Feedback";
 import NaoEncontrada from "./pages/NaoEncontrada/NaoEncontrada";
+import SobreEquipe from "./pages/SobreEquipe/SobreEquipe";
 
 import { PatrimoniosProvider } from "./context/PatrimoniosContext";
 import { AuthProvider } from "./context/AuthContext";
@@ -177,8 +178,11 @@ function AppRoutes() {
                     path="/conheca-mais/detalhes"
                     element={<ConhecaMaisDetalhes />}
                   />
+
                   <Route path="/contato" element={<Contato />} />
                   <Route path="/feedback" element={<Feedback />} />
+                  <Route path="/sobre-a-equipe" element={<SobreEquipe />} />
+
                   <Route path="*" element={<NaoEncontrada />} />
                 </Routes>
               </div>

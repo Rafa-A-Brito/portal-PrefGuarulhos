@@ -6,6 +6,7 @@ const TITULOS = {
   "/conheca-mais": "Conheça mais",
   "/conheca-mais/detalhes": "Notícias e eventos",
   "/contato": "Contato",
+  "/sobre-a-equipe": "Sobre a equipe",
   "/feedback": "Avalie o portal",
   "/admin/login": "Entrar no painel",
   "/admin": "Dashboard",

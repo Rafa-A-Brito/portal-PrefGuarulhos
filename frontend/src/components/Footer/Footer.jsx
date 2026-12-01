@@ -39,6 +39,7 @@ export default function Footer() {
           <Link to="/mapa">Mapas</Link>
           <Link to="/patrimonios">Patrimônios</Link>
           <Link to="/conheca-mais">Conheça mais</Link>
+          <Link to="/sobre-a-equipe">Sobre a equipe</Link>
           <Link to="/contato">Contato</Link>
           {feedbackAtivo() && <Link to="/contato">Avaliar o portal</Link>}
         </div>
