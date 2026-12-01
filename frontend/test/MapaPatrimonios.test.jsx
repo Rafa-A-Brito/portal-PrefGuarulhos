@@ -138,3 +138,7 @@ test("seleção controlada devolve o patrimônio correto; StrictMode remove todo
   for (const marker of instances) marker.dispatchEvent(new Event("gmp-click"));
   expect(onSelecionar).not.toHaveBeenCalled();
 });
+
+vi.mock("../src/services/patrimoniosApi", () => ({
+  buscarPatrimonioPorId: vi.fn(() => new Promise(() => {})),
+}));

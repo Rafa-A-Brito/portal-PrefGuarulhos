@@ -51,3 +51,7 @@ for (const tela of ["Home", "Mapa"]) {
     expect(ficha.getAttribute("href")).toBe(tela === "Home" ? "/patrimonios?categoria=historico" : "/patrimonios/historico");
   });
 }
+
+vi.mock("../src/services/patrimoniosApi", () => ({
+  buscarPatrimonioPorId: vi.fn(() => new Promise(() => {})),
+}));

@@ -74,3 +74,7 @@ test("atualiza categoria e dados, sem confundir carregamento ou erro com vazio",
   expect(screen.getByRole("status").textContent).toContain("Nenhum patrimônio encontrado");
   unmount(); expect(vi.getTimerCount()).toBe(0);
 });
+
+vi.mock("../src/services/patrimoniosApi", () => ({
+  buscarPatrimonioPorId: vi.fn(() => new Promise(() => {})),
+}));

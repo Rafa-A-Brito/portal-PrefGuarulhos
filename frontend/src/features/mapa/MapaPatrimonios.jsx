@@ -2,6 +2,7 @@ import { GoogleMap } from "@react-google-maps/api";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import "../../styles/global.css";
 import AdvancedMarker from "./AdvancedMarker";
+import CirculoProtecaoEntorno from "./CirculoProtecaoEntorno";
 import { GOOGLE_MAPS_MAP_ID, useGoogleMaps } from "../../hooks/useGoogleMaps";
 import { classificarLocalizacao } from "./politicaLocalizacao";
 import SituacaoPatrimonio from "../patrimonio/SituacaoPatrimonio";
@@ -19,6 +20,10 @@ export default function MapaPatrimonios({
   patrimonios = [],
   selecionado,
   onSelecionar = () => {},
+  // { centro: {lat, lng}, raioMetros } já validado por avaliarProtecaoEntorno.
+  // Só o mapa geográfico o desenha; o modo alternativo ignora a prop.
+  areaProtecao = null,
+  onEstadoMapa,
 }) {
   const [map, setMap] = useState(null);
 
@@ -46,6 +51,20 @@ export default function MapaPatrimonios({
   // Loader único do Google Maps (o mesmo do geocoding no admin).
   const { configurado, pronto, erro: loadError } = useGoogleMaps();
   const isMockMode = !configurado;
+  const estadoMapa = isMockMode
+    ? "alternativo"
+    : loadError
+      ? "indisponivel"
+      : !pronto
+        ? "carregando"
+        : map && typeof window.google?.maps?.Circle === "function"
+          ? "pronto"
+          : "indisponivel";
+
+  // Informa a disponibilidade efetiva ao painel sem criar outro loader.
+  useEffect(() => {
+    onEstadoMapa?.(estadoMapa);
+  }, [estadoMapa, onEstadoMapa]);
 
   const onLoad = useCallback((mapInstance) => {
     setMap(mapInstance);
@@ -131,6 +150,14 @@ export default function MapaPatrimonios({
           fullscreenControl: false,
         }}
       >
+        {estadoMapa === "pronto" && areaProtecao && (
+          <CirculoProtecaoEntorno
+            key={selecionado?.id}
+            map={map}
+            centro={areaProtecao.centro}
+            raioMetros={areaProtecao.raioMetros}
+          />
+        )}
         {marcadores.map(({ item, posicao, politica }) => (
           <AdvancedMarker
             key={item.id}

@@ -12,6 +12,12 @@ import FiltroBar from "../../features/mapa/FiltroBar";
 import { formatarEndereco } from "../../features/mapa/endereco";
 import { criarUrlRota } from "../../features/mapa/rota";
 import { classificarLocalizacao } from "../../features/mapa/politicaLocalizacao";
+import ProtecaoEntorno from "../../features/mapa/ProtecaoEntorno";
+import { useRaioProtecaoEntorno } from "../../features/mapa/useRaioProtecaoEntorno";
+import {
+  avaliarProtecaoEntorno,
+  selecionadoEhElegivel,
+} from "../../features/mapa/raioProtecaoMapa";
 import "./Mapa.css";
 import { CATEGORIA_META, CATEGORIAS_ORDEM } from "../../features/categoriaMeta";
 import { filtrarPatrimonios } from "../../features/buscarPatrimonios";
@@ -62,6 +68,32 @@ export default function Mapa() {
     }, 400);
     return () => clearTimeout(timer);
   }, [busca, filtro, filtrados.length, carregando, erro]);
+
+  // UI-F7 — raio de proteção do entorno. A listagem não traz o raio: consulta-se
+  // o detalhe só do item selecionado que está entre os filtrados.
+  const [provedorMapa, setProvedorMapa] = useState("carregando");
+  const consultaElegivel = selecionadoEhElegivel({
+    selecionado,
+    filtrados,
+    carregando,
+    erro,
+  });
+  const idArea = consultaElegivel ? selecionado.id : null;
+  const [visibilidade, setVisibilidade] = useState({ id: null, exibir: true });
+  // Reinicia também ao sair/voltar dos filtros ou fechar/reabrir o painel.
+  if (visibilidade.id !== idArea) {
+    setVisibilidade({ id: idArea, exibir: true });
+  }
+  const exibirAreaProtecao = visibilidade.id !== idArea || visibilidade.exibir;
+  const consultaRaio = useRaioProtecaoEntorno(
+    consultaElegivel ? selecionado.id : null,
+  );
+  const protecao = avaliarProtecaoEntorno({
+    selecionado,
+    elegivel: consultaElegivel,
+    consulta: consultaRaio,
+    provedor: provedorMapa,
+  });
 
   const politica = classificarLocalizacao(selecionado);
   const rotaUrl = criarUrlRota(selecionado);
@@ -194,6 +226,8 @@ export default function Mapa() {
               patrimonios={filtrados}
               selecionado={selecionado}
               onSelecionar={setSelecionado}
+              areaProtecao={exibirAreaProtecao ? protecao.area : null}
+              onEstadoMapa={setProvedorMapa}
             />
 
             <div className="mapa-legenda">
@@ -206,6 +240,13 @@ export default function Mapa() {
                   {CATEGORIA_META[valor].label}
                 </span>
               ))}
+              {/* O modo alternativo não desenha áreas geográficas. */}
+              {provedorMapa === "pronto" && (
+                <span className="mapa-legenda-item mapa-legenda-area">
+                  <i className="mapa-legenda-area-amostra" aria-hidden="true" />
+                  Área de proteção do entorno
+                </span>
+              )}
             </div>
 
             {/* ===== PAINEL DE DETALHE — sobe ao selecionar um item ===== */}
@@ -253,6 +294,12 @@ export default function Mapa() {
                     </span>
                   )}
                   <p>{selecionado.resumo}</p>
+                  <ProtecaoEntorno
+                    protecao={protecao}
+                    exibir={exibirAreaProtecao}
+                    onAlternar={() => setVisibilidade({ id: idArea, exibir: !exibirAreaProtecao })}
+                    onTentarNovamente={consultaRaio.tentarNovamente}
+                  />
                   <div className="mapa-detail-actions">
                     <Link
                       className="btn-outline"

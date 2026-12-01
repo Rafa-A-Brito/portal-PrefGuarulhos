@@ -143,3 +143,7 @@ test("mapa alternativo seleciona por teclado e mantém conservação e visitaç�
   expect(within(painel).getByRole("link", { name: /Ver detalhes/ }).getAttribute("href")).toBe("/patrimonios/casa-1");
   expect(botao.getAttribute("aria-pressed")).toBe("true");
 });
+
+vi.mock("../src/services/patrimoniosApi", () => ({
+  buscarPatrimonioPorId: vi.fn(() => new Promise(() => {})),
+}));

@@ -62,3 +62,7 @@ test("Mapa respeita categoria, mantém URL extra e seleciona o patrimônio exist
   expect(Object.fromEntries(url.searchParams)).toEqual({ categoria: "historico", origem: "teste", busca: "Casa histórica" });
   expect(screen.queryByRole("listbox")).toBeNull();
 });
+
+vi.mock("../src/services/patrimoniosApi", () => ({
+  buscarPatrimonioPorId: vi.fn(() => new Promise(() => {})),
+}));
