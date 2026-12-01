@@ -20,6 +20,11 @@ import VisitacaoPatrimonio from "../../components/VisitacaoPatrimonio/VisitacaoP
 import SituacaoPatrimonio from "../../features/patrimonio/SituacaoPatrimonio";
 import ImagemPatrimonio from "../../components/ImagemPatrimonio";
 import BuscaPatrimonios from "../../components/BuscaPatrimonios/BuscaPatrimonios";
+import {
+  classeCorCategoria,
+  classesFotoPatrimonio,
+} from "../../features/patrimonio/cardPatrimonio";
+import "../../features/patrimonio/cardPatrimonio.css";
 
 export default function Mapa() {
   const {
@@ -125,14 +130,19 @@ export default function Mapa() {
               filtrados.map((item) => (
                 <button
                   key={item.id}
-                  className={`mapa-sidebar-item ${selecionado?.id === item.id ? "active" : ""}`}
+                  className={`mapa-sidebar-item ${classeCorCategoria(item)} ${selecionado?.id === item.id ? "active" : ""}`}
+                  aria-pressed={selecionado?.id === item.id}
                   onClick={() => setSelecionado(item)}
                 >
                   <ImagemPatrimonio
                     src={item.imagemPrincipal}
                     alt={item.nome}
+                    className={classesFotoPatrimonio(item) || undefined}
                   />
                   <span className="mapa-sidebar-item-text">
+                    <span className="mapa-sidebar-item-cat">
+                      {CATEGORIA_META[item.categoria]?.label ?? item.categoria}
+                    </span>
                     <strong>{item.nome}</strong>
                     <SituacaoPatrimonio situacao={item.situacao} />
                     <VisitacaoPatrimonio item={item} emLinha />
@@ -188,9 +198,11 @@ export default function Mapa() {
 
             <div className="mapa-legenda">
               <strong>Legenda</strong>
+              <span>Filete do card / marcador no mapa</span>
               {CATEGORIAS_ORDEM.map((valor) => (
-                <span key={valor} className="mapa-legenda-item">
-                  <i className={`legenda-dot cat-${valor}`} />
+                <span key={valor} className={`mapa-legenda-item cat-cor--${valor}`}>
+                  <i className="mapa-legenda-filete" aria-hidden="true" />
+                  <i className={`legenda-dot cat-${valor}`} aria-hidden="true" />
                   {CATEGORIA_META[valor].label}
                 </span>
               ))}
@@ -199,7 +211,7 @@ export default function Mapa() {
             {/* ===== PAINEL DE DETALHE — sobe ao selecionar um item ===== */}
             {selecionado && (
               <div
-                className="mapa-detail-panel"
+                className={`mapa-detail-panel ${classeCorCategoria(selecionado)}`.trim()}
                 role="region"
                 aria-label="Patrimônio selecionado"
               >
@@ -210,7 +222,9 @@ export default function Mapa() {
                 >
                   <XMarkIcon width={16} height={16} />
                 </button>
-                <div className="mapa-detail-imagem">
+                <div
+                  className={`mapa-detail-imagem ${classesFotoPatrimonio(selecionado)}`.trim()}
+                >
                   <ImagemPatrimonio
                     src={selecionado.imagemPrincipal}
                     alt={selecionado.nome}
@@ -219,6 +233,10 @@ export default function Mapa() {
                   <VisitacaoPatrimonio item={selecionado} />
                 </div>
                 <div className="mapa-detail-body">
+                  <span className="mapa-detail-categoria">
+                    {CATEGORIA_META[selecionado.categoria]?.label ??
+                      selecionado.categoria}
+                  </span>
                   <h3>{selecionado.nome}</h3>
                   <SituacaoPatrimonio situacao={selecionado.situacao} />
                   {endereco.map((linha, i) => (

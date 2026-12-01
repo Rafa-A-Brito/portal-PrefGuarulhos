@@ -6,6 +6,7 @@ import {
   ChevronLeftIcon,
   ChevronRightIcon,
   ChevronDownIcon,
+  ArrowRightIcon,
 } from "@heroicons/react/24/outline";
 import {
   BookOpenIcon as BookOpenIconSolid,
@@ -22,8 +23,14 @@ import VisitacaoPatrimonio from "../../components/VisitacaoPatrimonio/VisitacaoP
 import { CATEGORIA_META, CATEGORIAS_ORDEM } from "../../features/categoriaMeta";
 import FavoritoButton from "../../components/FavoritoButton/FavoritoButton";
 import { usePatrimoniosContext } from "../../hooks/usePatrimoniosContext";
+import {
+  classeCorCategoria,
+  classesFotoPatrimonio,
+} from "../../features/patrimonio/cardPatrimonio";
 import BACKGROUND_IMAGE from "../../assets/patrimonios/viaduto_cid_guarulhos.png";
+import "../../features/patrimonio/cardPatrimonio.css";
 import "./InicioFiltroDestaques.css";
+import "./InicioDestaques.css";
 import "./InicioHero.css";
 
 const CARD_SCROLL_STEP = 236; // largura do card (220px) + gap (16px)
@@ -328,13 +335,16 @@ export default function Inicio() {
               {destaques.map((item) => {
                 const meta = CATEGORIA_META[item.categoria];
                 return (
-                  <article key={item.id} className="destaque-card">
+                  <article
+                    key={item.id}
+                    className={`destaque-card ${classeCorCategoria(item)}`.trim()}
+                  >
                     <Link
                       className="destaque-link"
                       to={`/patrimonios?categoria=${item.categoria}`}
                       aria-label={`Explorar ${item.nome}`}
                     >
-                      <figure>
+                      <figure className={classesFotoPatrimonio(item) || undefined}>
                         <ImagemPatrimonio
                           src={item.imagemPrincipal}
                           alt={item.nome}
@@ -353,6 +363,12 @@ export default function Inicio() {
                         <span className="destaque-bairro">
                           <MapPinIcon width={13} height={13} />
                           {item.bairro}
+                        </span>
+                        {/* Só apoio visual: o nome acessível do link continua
+                            sendo o aria-label acima. */}
+                        <span className="destaque-cta" aria-hidden="true">
+                          Explorar
+                          <ArrowRightIcon width={14} height={14} />
                         </span>
                       </div>
                     </Link>

@@ -7,6 +7,12 @@ import FavoritoButton from "../../components/FavoritoButton/FavoritoButton";
 import VisitacaoPatrimonio from "../../components/VisitacaoPatrimonio/VisitacaoPatrimonio";
 import SituacaoPatrimonio from "../patrimonio/SituacaoPatrimonio";
 import ImagemPatrimonio from "../../components/ImagemPatrimonio";
+import {
+  classeCorCategoria,
+  classesFotoPatrimonio,
+} from "../patrimonio/cardPatrimonio";
+import "../patrimonio/cardPatrimonio.css";
+import "./PlaquetaCard.css";
 
 export default function PlaquetaCard({ item }) {
   const meta = CATEGORIA_META[item.categoria];
@@ -14,10 +20,10 @@ export default function PlaquetaCard({ item }) {
   const politica = classificarLocalizacao(item);
 
   return (
-    <article className="plaqueta">
-      <span className="rivet tl" />
-      <span className="rivet tr" />
-      <figure>
+    <article
+      className={`plaqueta plaqueta--catalogo ${classeCorCategoria(item)}`.trim()}
+    >
+      <figure className={classesFotoPatrimonio(item) || undefined}>
         <ImagemPatrimonio
           src={item.imagemPrincipal}
           alt={item.nome}
@@ -31,12 +37,12 @@ export default function PlaquetaCard({ item }) {
         <VisitacaoPatrimonio item={item} />
       </figure>
       <div className="plaqueta-body">
+        <MetadataEditorial item={item} />
         <h3>{item.nome}</h3>
         <SituacaoPatrimonio situacao={item.situacao} />
-        <MetadataEditorial item={item} />
         <div className="bairro">
           <MapPinIcon className="inline-icon" aria-hidden="true" />
-          {politica.aviso || item.bairro}
+          <span>{politica.aviso || item.bairro}</span>
         </div>
         {politica.exibirEndereco && item.cep && (
           <span className="cep">{item.cep}</span>

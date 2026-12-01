@@ -1,0 +1,52 @@
+/* =========================================================
+   Apoio visual compartilhado dos cards de patrimônio
+   (PlaquetaCard, Destaques da Home, lista/painel do Mapa).
+   Só define a cor do filete por categoria e o tratamento da FOTO.
+   O layout de cada card fica no CSS local de cada interface.
+   ========================================================= */
+
+/* ---- Cor do filete por categoria (tokens oficiais do global.css) ----
+   O filete reforça a categoria, nunca a substitui: o nome da categoria
+   continua escrito em todos os cards. Categoria desconhecida cai no navy. */
+.cat-cor--arquitetonico {
+  --cat-cor: var(--blue);
+}
+.cat-cor--historico {
+  --cat-cor: var(--orange-dark);
+}
+.cat-cor--imaterial {
+  --cat-cor: var(--orange);
+}
+.cat-cor--ambiental {
+  --cat-cor: var(--green);
+}
+.cat-cor--ferroviario {
+  --cat-cor: var(--indigo);
+}
+.cat-cor--educacional {
+  --cat-cor: var(--navy-soft);
+}
+.cat-cor--industrial {
+  --cat-cor: var(--olive);
+}
+/* slugs legados do mock */
+.cat-cor--natural {
+  --cat-cor: var(--green);
+}
+.cat-cor--documental {
+  --cat-cor: var(--olive);
+}
+
+/* ---- Estado da fotografia ----
+   Visitação TEMPORARIAMENTE_FECHADO / SEM_VISITACAO_PUBLICA: opacidade
+   moderada apenas na imagem (selos, textos, favorito e botões ficam 100%).
+   DEMOLIDO: dessaturação discreta apenas na imagem; o registro histórico
+   segue acessível e identificado pelo selo "Demolido". */
+.foto-atenuada > img,
+img.foto-atenuada {
+  opacity: 0.7;
+}
+.foto-historica > img,
+img.foto-historica {
+  filter: grayscale(0.55);
+}

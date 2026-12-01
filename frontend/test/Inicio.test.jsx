@@ -22,6 +22,16 @@ function inicio(patrimonios = itens, carregando = false) {
 }
 afterEach(() => vi.restoreAllMocks());
 
+test("destaque restrito atenua somente a área da foto e mantém os selos independentes", () => {
+  inicio([{ ...itens[0], situacao: "DEMOLIDO", statusVisitacao: "TEMPORARIAMENTE_FECHADO" }]);
+  const card = screen.getByRole("article");
+  expect(card.className).toContain("cat-cor--historico");
+  expect(card.querySelector("figure").className).toBe("foto-atenuada foto-historica");
+  expect(within(card).getByText("Demolido").closest("figure")).toBeNull();
+  expect(within(card).getByText("Fechado")).toBeTruthy();
+  expect(within(card).getByRole("button").closest("figure")).toBeNull();
+});
+
 test.each([itens, []].map(patrimonios => ({ patrimonios })))("card flutuante restaura o mock sem depender do catálogo: $patrimonios", ({ patrimonios }) => {
   const { container } = inicio(patrimonios);
   const card = container.querySelector(".hero-float-card");

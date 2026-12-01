@@ -3,8 +3,31 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import PlaquetaCard from "../src/features/mapa/PlaquetaCard";
 import { PATRIMONIOS_SEM_DESTINO } from "./fixtures/localizacaoPatrimonios";
+import { classesFotoPatrimonio } from "../src/features/patrimonio/cardPatrimonio";
 
 const bem = { id: "bem", nome: "Patrimônio", categoria: "historico", bairro: "Bairro legado", cep: "99999-999", imagemPrincipal: "/imagem.jpg" };
+
+test.each([undefined, "ABERTO", "NAO_INFORMADO", "ACESSO_PARCIAL", "TEMPORARIAMENTE_FECHADO", "SEM_VISITACAO_PUBLICA"])("tratamento da foto mantém conservação independente de visitação %s", statusVisitacao => {
+  for (const situacao of [undefined, "PRESERVADO", "EM_RESTAURACAO", "NECESSITA_RESTAURACAO", "EM_RUINAS", "DEMOLIDO"]) {
+    const classes = classesFotoPatrimonio({ situacao, statusVisitacao });
+    expect(classes.includes("foto-atenuada")).toBe(["TEMPORARIAMENTE_FECHADO", "SEM_VISITACAO_PUBLICA"].includes(statusVisitacao));
+    expect(classes.includes("foto-historica")).toBe(situacao === "DEMOLIDO");
+  }
+  expect(classesFotoPatrimonio(null)).toBe("");
+});
+
+test("foto histórica restrita preserva selos, favorito, fallback e destino", () => {
+  abrir({ ...bem, situacao: "DEMOLIDO", statusVisitacao: "SEM_VISITACAO_PUBLICA" });
+  const img = screen.getByRole("img");
+  expect(img.closest("figure").className).toBe("foto-atenuada foto-historica");
+  expect(img.closest("article").className).toContain("cat-cor--historico");
+  expect(screen.getByText("Demolido")).toBeTruthy();
+  expect(screen.getByText("Sem visitação pública")).toBeTruthy();
+  fireEvent.error(img);
+  expect(img.getAttribute("src")).toBe("/imagem-indisponivel.svg");
+  expect(img.closest("figure").className).toBe("foto-atenuada foto-historica");
+  expect(screen.getByRole("link", { name: /Ver detalhes/ }).getAttribute("href")).toBe("/patrimonios/bem");
+});
 function abrir(item) { render(<MemoryRouter><PlaquetaCard item={item} /></MemoryRouter>); }
 
 test.each(["", null, undefined, "   "])("catálogo sem foto (%s) usa fallback neutro sem aviso React", imagemPrincipal => {

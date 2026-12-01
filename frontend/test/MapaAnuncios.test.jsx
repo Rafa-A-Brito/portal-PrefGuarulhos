@@ -18,6 +18,25 @@ const esperar = ms => act(() => vi.advanceTimersByTime(ms));
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => { cleanup(); vi.useRealTimers(); });
 
+test("seleção acessível mantém foto, categoria, selos e link de detalhes", () => {
+  const item = { ...itens[0], situacao: "DEMOLIDO", statusVisitacao: "SEM_VISITACAO_PUBLICA" };
+  const setSelecionado = vi.fn();
+  const { container } = render(pagina({ patrimonios: [item], selecionado: item, setSelecionado }));
+  const entrada = container.querySelector(".mapa-sidebar-item");
+  expect(entrada.getAttribute("aria-pressed")).toBe("true");
+  expect(entrada.querySelector("img").className).toBe("foto-atenuada foto-historica");
+  fireEvent.click(entrada);
+  expect(setSelecionado).toHaveBeenCalledWith(item);
+  const painel = screen.getByRole("region", { name: "Patrimônio selecionado" });
+  expect(painel.className).toContain("cat-cor--historico");
+  expect(painel.querySelector(".mapa-detail-imagem").className).toContain("foto-atenuada foto-historica");
+  expect(painel.querySelector(".situacao-selo").textContent).toContain("Demolido");
+  expect(painel.querySelector(".visitacao-selo").textContent).toContain("Sem visitação pública");
+  expect(screen.getByRole("link", { name: /Ver detalhes/ }).getAttribute("href")).toBe("/patrimonios/1");
+  fireEvent.click(screen.getByRole("button", { name: "Fechar detalhes" }));
+  expect(setSelecionado).toHaveBeenLastCalledWith(null);
+});
+
 test("anuncia total, singular, vazio e limpeza sem mover foco", () => {
   render(pagina());
   const status = screen.getByRole("status"), campo = screen.getByPlaceholderText(/Pesquisar por nome/);
