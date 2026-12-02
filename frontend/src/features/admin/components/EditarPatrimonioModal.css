@@ -1,25 +1,37 @@
-/* Modal de edição administrativa (D3E) na página pública de detalhe.
+/* Modal de edição administrativa de patrimônios. Usado na ficha pública
+   (D3E) e na listagem do painel; ambos montam o MESMO PatrimonioEditor.
    Reaproveita os estilos do painel (.admin-form, .admin-shell ...) e só
-   acrescenta o invólucro. Tokens do site (--paper, --line, --ink-soft...)
-   vêm de styles/global.css. */
+   acrescenta o invólucro. Tokens do site (--paper, --line, --ink-soft,
+   --navy...) vêm de styles/global.css (BRANDING.md).
+
+   Estrutura (coluna flex, altura limitada pela janela):
+     .d3e-modal-head    cabeçalho permanente (título, nome, X)
+     .d3e-modal-corpo   ÚNICA área rolável (formulário + ligações)
+     .d3e-modal-status  aviso curto (aria-live)
+     .d3e-modal-rodape  Salvar / Cancelar sempre visíveis */
 
 .d3e-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 900;
+  z-index: 900; /* abaixo do modal global de erro (1000) */
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 24px;
   background: rgba(23, 19, 49, 0.55);
+  overscroll-behavior: contain;
 }
 
-.d3e-modal {
+/* .admin-shell é o layout de tela cheia do painel (flex + 100vh): aqui ele
+   serve de "escopo" para tokens e estilos, então o layout é redefinido. */
+.admin-shell.d3e-modal {
+  --admin-button-min-height: 44px;
   display: flex;
   flex-direction: column;
-  width: min(960px, 100%);
-  max-height: calc(100vh - 48px);
-  max-height: calc(100dvh - 48px);
+  width: min(1120px, 100%);
+  min-height: 0;
+  height: min(900px, calc(100vh - 48px));
+  height: min(900px, calc(100dvh - 48px));
   overflow: hidden;
   background: var(--paper);
   border-radius: 16px;
@@ -28,13 +40,19 @@
 }
 
 .d3e-modal-head {
+  flex: none;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding: 14px 16px 14px 20px;
+  padding: 12px 14px 12px 20px;
   background: #fff;
   border-bottom: 1px solid var(--line);
+}
+
+.d3e-modal-titulos {
+  min-width: 0;
+  padding-top: 2px;
 }
 
 .d3e-modal-head h2 {
@@ -55,8 +73,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   color: var(--ink);
   background: transparent;
@@ -65,34 +83,29 @@
   cursor: pointer;
 }
 
-.d3e-modal-fechar:hover:not(:disabled) {
+.d3e-modal-fechar:hover:not([aria-disabled="true"]) {
   background: var(--paper);
 }
 
-.d3e-modal-fechar:focus-visible {
-  outline: 3px solid var(--navy);
-  outline-offset: 2px;
-}
-
-.d3e-modal-fechar:disabled {
+.d3e-modal-fechar[aria-disabled="true"] {
   opacity: 0.55;
   cursor: not-allowed;
 }
 
-.d3e-modal-corpo {
-  flex: 1;
-  min-height: 0;
-  padding: 20px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+.d3e-modal :is(a, button, input, select, textarea, summary):focus-visible,
+.d3e-modal-corpo:focus-visible {
+  outline: 3px solid var(--navy);
+  outline-offset: 2px;
 }
 
-/* .admin-shell é o layout de tela cheia do painel (flex + 100vh): aqui ele
-   só serve de "escopo" para tokens e estilos de botões/listas. */
-.admin-shell.d3e-modal-shell {
-  display: block;
+/* Única rolagem do modal. */
+.d3e-modal-corpo {
+  flex: 1 1 auto;
   min-height: 0;
-  background: transparent;
+  padding: 20px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 /* O formulário deixa de ser um "cartão" solto: o próprio modal é o cartão. */
@@ -104,40 +117,151 @@
   box-shadow: none;
 }
 
-/* Salvar/Cancelar sempre visíveis enquanto o formulário rola. */
-.d3e-modal .admin-form-acoes {
-  position: sticky;
-  bottom: 0;
-  z-index: 2;
-  margin: 20px -20px 0;
-  padding: 12px 20px;
+.d3e-modal-status {
+  flex: none;
+  margin: 0;
+  padding: 6px 20px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--ink-soft);
   background: #fff;
   border-top: 1px solid var(--line);
 }
 
+.d3e-modal-status:empty {
+  display: none;
+}
+
+/* Rodapé permanente (fora da área rolável): recebe, por portal, a mensagem de
+   erro de validação e os botões Salvar/Cancelar do editor. */
+.d3e-modal-rodape {
+  flex: none;
+  max-height: 40%;
+  padding: 10px 20px;
+  overflow-y: auto;
+  background: #fff;
+  border-top: 1px solid var(--line);
+}
+
+.d3e-modal-rodape:empty {
+  display: none;
+}
+
+.d3e-modal-rodape .admin-form-acoes {
+  margin: 0;
+}
+
+.d3e-modal-rodape .admin-form-erro {
+  margin: 0 0 8px;
+}
+
+/* ---------- Alvos de toque/clique de pelo menos 44 × 44 px ----------
+   Especificidade proposital (.admin-shell.d3e-modal + classe) para valer
+   sobre os estilos do editor sem alterar os arquivos do painel. */
+.admin-shell.d3e-modal
+  :is(button, [role="tab"], summary, .admin-upload-remover) {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.admin-shell.d3e-modal .admin-upload-remover {
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-shell.d3e-modal
+  .admin-form
+  :is(
+    input:not([type="checkbox"], [type="radio"], [type="file"]),
+    select,
+    textarea
+  ),
+.admin-shell.d3e-modal .admin-ligacoes :is(input:not([type="checkbox"]), select),
+.admin-shell.d3e-modal .organizacao-editorial :is(input, select) {
+  min-height: 44px;
+}
+
+.admin-shell.d3e-modal :is(.admin-chip, .admin-ligacoes-opcao) {
+  min-height: 44px;
+}
+
+.admin-shell.d3e-modal .organizacao-editorial-nova {
+  min-height: 44px;
+}
+
+@media (min-width: 721px) {
+  .d3e-modal-rodape .admin-form-acoes {
+    justify-content: flex-end;
+  }
+}
+
+/* ---------- Mobile: quase tela cheia ---------- */
 @media (max-width: 720px) {
   .d3e-modal-backdrop {
-    padding: 8px;
+    padding: max(6px, env(safe-area-inset-top, 0px))
+      max(6px, env(safe-area-inset-right, 0px))
+      max(6px, env(safe-area-inset-bottom, 0px))
+      max(6px, env(safe-area-inset-left, 0px));
   }
 
-  .d3e-modal {
+  .admin-shell.d3e-modal {
     width: 100%;
-    max-height: calc(100vh - 16px);
-    max-height: calc(100dvh - 16px);
+    height: calc(100vh - 12px);
+    height: calc(100dvh - 12px);
+    max-height: none;
     border-radius: 12px;
+  }
+
+  .d3e-modal-head {
+    padding: 10px 10px 10px 14px;
   }
 
   .d3e-modal-corpo {
     padding: 14px;
   }
 
-  .d3e-modal .admin-form-acoes {
-    margin: 16px -14px 0;
+  .d3e-modal-status {
+    padding: 6px 14px;
+  }
+
+  .d3e-modal-rodape {
     padding: 10px 14px;
   }
 
-  .d3e-modal .admin-form-acoes > button {
+  .d3e-modal-rodape .admin-form-acoes > button {
     flex: 1 1 0;
+  }
+}
+
+/* Telas muito baixas (zoom de 200% em notebooks, teclado virtual, paisagem
+   em celular): compacta o cabeçalho e o rodapé para sobrar espaço ao form. */
+@media (max-height: 560px) {
+  .d3e-modal-backdrop {
+    padding: 6px;
+  }
+
+  .admin-shell.d3e-modal {
+    height: calc(100vh - 12px);
+    height: calc(100dvh - 12px);
+  }
+
+  .d3e-modal-head {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .d3e-modal-head p {
+    display: none;
+  }
+
+  .d3e-modal-corpo {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .d3e-modal-rodape {
+    padding-top: 6px;
+    padding-bottom: 6px;
   }
 }
 
@@ -167,4 +291,28 @@
 .d3e-modal-preparando-linhas span:first-child {
   width: 60%;
   height: 24px;
+}
+
+/* Entrada discreta; some por completo com movimento reduzido. */
+@media (prefers-reduced-motion: no-preference) {
+  .d3e-modal-backdrop {
+    animation: d3e-modal-fundo 0.15s ease-out;
+  }
+
+  .admin-shell.d3e-modal {
+    animation: d3e-modal-entra 0.18s ease-out;
+  }
+}
+
+@keyframes d3e-modal-fundo {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes d3e-modal-entra {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }

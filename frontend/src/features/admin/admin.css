@@ -21,25 +21,32 @@
   --admin-radius-lg: 16px; /* formulários e seções grandes */
   --admin-shadow-soft:
     0 1px 2px rgba(43, 37, 92, 0.05), 0 6px 18px rgba(43, 37, 92, 0.06);
+  /* Barra retrátil: larguras da barra e do conteúdo. A largura não é
+     animada de propósito (os gráficos medem o contêiner a cada quadro). */
+  --admin-barra-expandida: 240px;
+  --admin-barra-recolhida: 88px; /* cabe "CONTEÚDO" sem cortes; faixa de 72–96px */
+  --admin-conteudo-max: 1100px; /* largura de leitura (barra expandida) */
   display: flex;
   min-height: 100vh;
   background: var(--paper);
 }
 
 /* ---------- Barra lateral ----------
-   Estrutura: marca → grupos de links (cada grupo com uma cor da paleta) →
-   rodapé (cartão do usuário + ações). A cor do grupo vem de duas variáveis:
-   --grp-icon (ícone e bolinha do rótulo, sobre o navy) e --grp-bg/--grp-fg
-   (fundo e texto do item ativo, escolhidos para ter contraste legível). */
+   Estrutura: topo (marca + botão de recolher) → corpo [grupos de links (cada
+   grupo com uma cor da paleta) → rodapé (cartão do usuário + ações)]. A cor
+   do grupo vem de duas variáveis: --grp-icon (ícone e bolinha do rótulo,
+   sobre o navy) e --grp-bg/--grp-fg (fundo e texto do item ativo, escolhidos
+   para ter contraste legível). O estado recolhido (trilho) está mais abaixo,
+   em "Barra retrátil". */
 
 .admin-sidebar {
-  width: 240px;
+  width: var(--admin-barra-expandida);
   flex: none;
   background: var(--navy);
   color: #fff;
   display: flex;
   flex-direction: column;
-  padding: 20px 14px 16px;
+  padding: 0 14px 16px;
   position: sticky;
   top: 0;
   height: 100vh;
@@ -47,20 +54,44 @@
   overscroll-behavior: contain;
 }
 
+/* O topo acompanha a rolagem da barra: o botão de recolher fica sempre ao
+   alcance, mesmo em telas baixas ou com zoom. */
+.admin-sidebar-topo {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 20px 0 14px 10px;
+  background: var(--navy);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
 .admin-sidebar-brand {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
   font-weight: 700;
   font-size: 15px;
-  padding: 0 10px 18px;
-  margin-bottom: 14px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .admin-sidebar-brand svg {
   color: var(--yellow);
   flex: none;
+}
+
+.admin-sidebar-corpo {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding-top: 14px;
+}
+
+.admin-sidebar-corpo[hidden] {
+  display: none;
 }
 
 .admin-sidebar-nav {
@@ -127,6 +158,11 @@
   border-radius: 50%;
   background: var(--grp-icon);
   flex: none;
+}
+
+/* Título curto do grupo (só aparece no trilho recolhido) */
+.admin-sidebar-rotulo-curto {
+  display: none;
 }
 
 /* ----- Links ----- */
@@ -296,13 +332,190 @@ button.admin-sidebar-sair:hover {
   background: rgba(255, 255, 255, 0.18);
 }
 
+/* ---------- Barra retrátil ----------
+   Desktop/tablet (acima de 720px): a barra alterna entre expandida (240px,
+   o desenho de sempre) e um trilho de 88px que mantém os QUATRO grupos —
+   título curto, separador colorido, ícones, item ativo e dicas. O texto dos
+   itens só é escondido visualmente (continua sendo o nome acessível).
+   Nada some do teclado: todo item visível no trilho é focável e nada
+   invisível é. Mobile: ver o bloco "Mobile" mais abaixo. */
+
+.admin-sidebar-alternar {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--admin-radius-sm);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.admin-sidebar-alternar svg {
+  flex: none;
+}
+
+.admin-sidebar-alternar:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.admin-sidebar-alternar:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+/* Dica com o nome do item (position: fixed, fora da barra que rola) */
+.admin-sidebar-dica {
+  position: fixed;
+  z-index: 100;
+  transform: translateY(-50%);
+  max-width: 280px;
+  padding: 7px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  box-shadow: 0 6px 18px rgba(23, 19, 49, 0.35);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+@media (min-width: 721px) {
+  .admin-shell[data-barra="recolhida"] {
+    /* O conteúdo ganha o espaço devolvido pela barra (240 → 88px). */
+    --admin-conteudo-max: calc(
+      1100px + var(--admin-barra-expandida) - var(--admin-barra-recolhida)
+    );
+  }
+
+  .admin-shell[data-barra="recolhida"] .admin-sidebar {
+    width: var(--admin-barra-recolhida);
+    padding: 0 8px 14px;
+  }
+
+  /* Texto escondido só visualmente: segue como nome acessível do item */
+  .admin-shell[data-barra="recolhida"]
+    :is(
+      .admin-sidebar-texto,
+      .admin-sidebar-rotulo-cheio,
+      .admin-sidebar-usuario-info
+    ) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .admin-shell[data-barra="recolhida"] .admin-sidebar-topo {
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    padding: 16px 0 12px;
+  }
+
+  .admin-shell[data-barra="recolhida"] .admin-sidebar-corpo {
+    padding-top: 12px;
+  }
+
+  /* Grupos: separador colorido (a bolinha vira uma barra) + título curto */
+  .admin-shell[data-barra="recolhida"]
+    .admin-sidebar-group
+    + .admin-sidebar-group {
+    margin-top: 12px;
+  }
+
+  .admin-shell[data-barra="recolhida"] .admin-sidebar-label {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 0 0 6px;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    line-height: 1.2;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.78);
+  }
+
+  .admin-shell[data-barra="recolhida"] .admin-sidebar-label::before {
+    width: 100%;
+    height: 3px;
+    border-radius: 3px;
+  }
+
+  .admin-shell[data-barra="recolhida"] .admin-sidebar-rotulo-curto {
+    display: inline;
+  }
+
+  /* Itens: só o ícone, centralizado; o ativo mantém o fundo do grupo */
+  .admin-shell[data-barra="recolhida"] .admin-sidebar-nav a,
+  .admin-shell[data-barra="recolhida"] .admin-sidebar-sair {
+    position: relative;
+    justify-content: center;
+    gap: 0;
+    min-height: 40px;
+    padding: 0;
+  }
+
+  .admin-shell[data-barra="recolhida"] .admin-sidebar-nav a svg,
+  .admin-shell[data-barra="recolhida"] .admin-sidebar-sair svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* Rodapé: avatar (com dica de nome e perfil) e ações só com ícone */
+  .admin-shell[data-barra="recolhida"] .admin-sidebar-footer {
+    gap: 10px;
+    margin-top: 14px;
+    padding-top: 12px;
+  }
+
+  .admin-shell[data-barra="recolhida"] .admin-sidebar-usuario {
+    justify-content: center;
+    padding: 6px 0;
+  }
+
+  .admin-shell[data-barra="recolhida"] .admin-sidebar-acoes {
+    gap: 4px;
+  }
+}
+
 /* ---------- Conteúdo ---------- */
 
 .admin-content {
   flex: 1;
   min-width: 0; /* sem isso uma tabela larga estica a página inteira */
   padding: 32px 40px;
-  max-width: 1100px;
+  max-width: var(--admin-conteudo-max);
+}
+
+/* A Dashboard (gráficos, indicadores, Feedback) usa toda a largura que a
+   barra recolhida libera; o limite dela fica no próprio módulo (1440px).
+   Formulários e demais páginas mantêm largura de leitura. */
+@media (min-width: 721px) {
+  .admin-shell[data-barra="recolhida"] .admin-content[data-largura="ampla"] {
+    max-width: none;
+  }
 }
 
 .admin-page-head {
@@ -742,34 +955,47 @@ button.admin-sidebar-sair:hover {
 }
 
 /* ---------- Mobile: menu vira barra compacta no topo ----------
-   Marca no topo, links quebrando em linhas (grupos "dissolvem": os rótulos
-   somem e os links fluem juntos) e, por último, as ações do rodapé.
-   O cartão do usuário só aparece no desktop. */
+   Topo (marca + botão "Menu" de 44px), links quebrando em linhas (grupos
+   "dissolvem": os rótulos somem e os links fluem juntos) e, por último, as
+   ações do rodapé. O botão recolhe/expande tudo isso em fluxo (sem gaveta,
+   sem sobreposição): recolhido, o corpo recebe [hidden] e nada dele fica
+   focável. O cartão do usuário só aparece no desktop. */
 @media (max-width: 720px) {
   .admin-sidebar {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-areas:
-      "marca"
-      "menu"
-      "rodape";
+    display: flex;
+    flex-direction: column;
     gap: 10px;
     width: 100%;
     height: auto;
-    padding: 10px 12px 12px;
+    padding: 8px 12px 12px;
     position: static;
     overflow: visible;
   }
 
-  .admin-sidebar-brand {
-    grid-area: marca;
-    margin: 0;
+  .admin-shell[data-barra-movel="recolhida"] .admin-sidebar {
+    padding-bottom: 8px;
+  }
+
+  .admin-sidebar-topo {
+    position: static;
     padding: 0;
+    background: none;
     border: 0;
   }
 
+  .admin-sidebar-alternar {
+    width: auto;
+    min-width: 44px;
+    padding: 0 14px;
+  }
+
+  .admin-sidebar-corpo {
+    flex: none;
+    gap: 10px;
+    padding-top: 0;
+  }
+
   .admin-sidebar-nav {
-    grid-area: menu;
     flex: none;
     flex-direction: row;
     flex-wrap: wrap;
@@ -797,7 +1023,6 @@ button.admin-sidebar-sair:hover {
   }
 
   .admin-sidebar-footer {
-    grid-area: rodape;
     margin: 0;
     padding-top: 10px;
   }

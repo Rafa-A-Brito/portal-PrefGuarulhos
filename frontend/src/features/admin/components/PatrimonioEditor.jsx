@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   PaperClipIcon,
   XMarkIcon,
@@ -44,6 +45,11 @@ import "./PatrimonioEditor.css";
  *  - categorias: opcional; se ausente o editor busca GET /categorias.
  *  - semTitulo: esconde o <h2> (o modal já tem o próprio cabeçalho).
  *  - rolarAoAbrir: rola até o formulário ao abrir (dashboard). No modal, não.
+ *  - rodapeAcoes: elemento DOM (fora da área rolável) onde Salvar/Cancelar e a
+ *    mensagem de erro de validação são renderizados via portal. Os botões
+ *    continuam sendo do MESMO <form> (atributo `form`), então há um único
+ *    formulário, submit nativo e a mesma validação. Sem ele, as ações ficam no
+ *    fim do formulário, como antes.
  *  - onSaved({ uuid, criado, dados }): gravação principal concluída (PATCH/POST).
  *  - onIdChange(uuid): após criar, o editor passa a editar o novo UUID.
  *  - onCancel({ forcar }): pedido de fechar. `forcar: true` = não há o que
@@ -163,6 +169,7 @@ export default function PatrimonioEditor({
   categorias: categoriasProp,
   semTitulo = false,
   rolarAoAbrir = true,
+  rodapeAcoes = null,
   onSaved,
   onIdChange,
   onCancel,
@@ -172,6 +179,7 @@ export default function PatrimonioEditor({
 }) {
   const { usuario } = useAuth();
   const { mostrarErro } = useErroModal();
+  const formId = useId();
   const eAdmin = usuario?.perfil === "ADMIN";
   const podeEditar = (p) =>
     eAdmin || (usuario?.perfil === "EDITOR" && p.status === "RASCUNHO");
@@ -615,19 +623,27 @@ export default function PatrimonioEditor({
 
       if (editandoId === "novo") {
         const criado = await adminApi.criarPatrimonio(dados);
+
+        // O rascunho já existe no servidor. A partir daqui o editor passa a
+        // apontar para o UUID criado e o que foi enviado vira o "salvo": se a
+        // recarga abaixo falhar, "Tentar novamente" recarrega ESTE cadastro
+        // (nunca volta ao modo "novo", então não há segundo POST) e fechar não
+        // pede para descartar o que já foi gravado.
+        setEditandoId(criado.id);
+        setFormularioBase(JSON.stringify(formulario));
+
         onSaved?.({ uuid: criado.id, criado: true, dados: criado });
         onIdChange?.(criado.id);
 
         // As imagens precisam do UUID do patrimônio, que só existe depois de
         // criado. Em vez de fechar, recarrega o formulário já em modo edição
-        // para a pessoa enviar as imagens em seguida.
-        const abriu = await carregar(
+        // para a pessoa enviar as imagens em seguida. Se a recarga falhar, o
+        // próprio editor mostra o erro (com nova tentativa quando cabe) e
+        // "Fechar"; o formulário de criação não volta a ser exibido.
+        await carregar(
           criado.id,
           "Patrimônio criado como rascunho. Agora você já pode enviar as imagens.",
         );
-
-        // O cadastro já foi criado; fechar evita que um novo clique em Salvar o duplique.
-        if (!abriu) onCancel?.({ forcar: true });
 
         return;
       }
@@ -916,9 +932,46 @@ export default function PatrimonioEditor({
     );
   }
 
+  const mensagemErro = erroFormulario ? (
+    <p className="admin-form-erro" role="alert">
+      {erroFormulario}
+    </p>
+  ) : null;
+
+  // Os botões pertencem ao <form> pelo atributo `form`: valem tanto dentro dele
+  // quanto no rodapé fixo do modal (fora da área rolável e das ligações).
+  const acoes = (
+    <div className="admin-form-acoes">
+      <button
+        type="submit"
+        form={formId}
+        className="btn-solid"
+        disabled={ocupado}
+      >
+        {salvando ? (
+          <>
+            <ArrowPathIcon width={16} height={16} className="icon-spin" />
+            {etapaSalvando || "Salvando…"}
+          </>
+        ) : (
+          "Salvar"
+        )}
+      </button>
+      <button
+        type="button"
+        className="btn-outline"
+        disabled={ocupado}
+        onClick={cancelarFormulario}
+      >
+        Cancelar
+      </button>
+    </div>
+  );
+
   return (
     <>
       <form
+        id={formId}
         ref={formularioRef}
         className="admin-form"
         onSubmit={salvar}
@@ -1619,32 +1672,8 @@ export default function PatrimonioEditor({
           </ConteudoAcordeoes>
         </div>
 
-        {erroFormulario && (
-          <p className="admin-form-erro" role="alert">
-            {erroFormulario}
-          </p>
-        )}
-
-        <div className="admin-form-acoes">
-          <button type="submit" className="btn-solid" disabled={ocupado}>
-            {salvando ? (
-              <>
-                <ArrowPathIcon width={16} height={16} className="icon-spin" />
-                {etapaSalvando || "Salvando…"}
-              </>
-            ) : (
-              "Salvar"
-            )}
-          </button>
-          <button
-            type="button"
-            className="btn-outline"
-            disabled={ocupado}
-            onClick={cancelarFormulario}
-          >
-            Cancelar
-          </button>
-        </div>
+        {!rodapeAcoes && mensagemErro}
+        {!rodapeAcoes && acoes}
       </form>
 
       {editandoId !== "novo" && (
@@ -1663,6 +1692,15 @@ export default function PatrimonioEditor({
           onBusyChange={aoMudarOcupadoLigacoes}
         />
       )}
+
+      {rodapeAcoes &&
+        createPortal(
+          <>
+            {mensagemErro}
+            {acoes}
+          </>,
+          rodapeAcoes,
+        )}
     </>
   );
 }

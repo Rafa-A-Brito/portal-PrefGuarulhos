@@ -99,7 +99,7 @@ test("contrato administrativo, três gráficos reais, totais, cobertura, tabela 
   expect(chamadas()[0].headers.get("Authorization")).toBe(
     "Bearer fixture-admin",
   );
-  expect(screen.getByText(/Total registrado/).textContent).toContain("12");
+  expect(screen.getByText("Visualizações qualificadas").parentElement.querySelector("dd").textContent).toContain("12");
   expect(screen.getByText(/Cobertura não instrumentada/)).toBeTruthy();
   expect(screen.getByText(/Não representa visitantes únicos/)).toBeTruthy();
   expect(screen.getByText(/Dia 26\/10\/2026 parcial/)).toBeTruthy();
@@ -107,6 +107,7 @@ test("contrato administrativo, três gráficos reais, totais, cobertura, tabela 
   expect(
     screen.getByText("Favoritos globais indisponíveis nesta fase."),
   ).toBeTruthy();
+  fireEvent.click(screen.getAllByText("Ver valores exatos")[0]);
   expect(
     screen.getByRole("row", { name: "26/10/2026 (parcial) 5" }),
   ).toBeTruthy();
@@ -120,6 +121,8 @@ test("contrato administrativo, três gráficos reais, totais, cobertura, tabela 
     name: "Patrimônios mais visualizados",
   });
   const svg = ranking.querySelector("svg.recharts-surface");
+  expect(svg.getAttribute("aria-label")).toContain("Ranking de visualizações");
+  expect(svg.getAttribute("role")).toBe("application");
   fireEvent.focus(svg);
   fireEvent.keyDown(svg, { key: "ArrowRight" });
   await waitFor(() =>
@@ -182,7 +185,7 @@ test("período inválido não consulta; filtros omitem granularidade e são mutu
   fireEvent.change(screen.getByLabelText("Data inicial"), {
     target: { value: "2026-10-24" },
   });
-  fireEvent.click(screen.getByText("Filtrar por patrimônio ou região"));
+  fireEvent.click(screen.getByText("Filtros avançados: patrimônio ou região"));
   fireEvent.click(screen.getByRole("button", { name: "Buscar patrimônio" }));
   await screen.findByRole("option", { name: "Casa de teste (PUBLICADO)" });
   fireEvent.change(screen.getByLabelText("Patrimônio (opcional)"), {
@@ -235,12 +238,44 @@ test("paginação mantém o total do período; segunda página não vira total g
   fireEvent.click(screen.getByRole("button", { name: "Próxima página" }));
   await screen.findByText(/página 2 de 2/);
   expect(chamadas().at(-1).params.pagina).toBe(2);
-  expect(screen.getByText(/Total registrado/).textContent).toContain("12");
+  expect(document.activeElement).toBe(screen.getByRole("navigation", { name: "Paginação do ranking" }));
+  expect(screen.getByText("Visualizações qualificadas").parentElement.querySelector("dd").textContent).toContain("12");
+  fireEvent.click(screen.getAllByText("Ver valores exatos")[1]);
   expect(
     within(
       screen.getByRole("table", { name: /Ranking desta página/ }),
     ).getAllByRole("row"),
   ).toHaveLength(3);
+});
+
+test("atalhos editam período sem consultar; aplicar reseta página e anuncia resultado", async () => {
+  render(<MetricasDashboard />); await pronto();
+  for (const [dias, inicio] of [[7, "2026-10-20"], [30, "2026-09-27"], [90, "2026-07-29"]]) {
+    fireEvent.click(screen.getByRole("button", { name: `Últimos ${dias} dias` }));
+    expect(screen.getByLabelText("Data inicial").value).toBe(inicio);
+    expect(screen.getByLabelText("Data final").value).toBe("2026-10-26");
+    expect(chamadas()).toHaveLength(1);
+  }
+  fireEvent.click(screen.getByRole("button", { name: "Aplicar filtros" })); await pronto();
+  expect(chamadas().at(-1).params).toEqual({ inicio: "2026-07-29", fim: "2026-10-26", pagina: 1, limite: 10 });
+  expect(screen.getByText(/Consulta concluída/).getAttribute("aria-live")).toBe("polite");
+  expect(screen.getByText(/Consulta concluída/).textContent).toContain("12 visualizações registradas. Página 1 de 1.");
+});
+
+test("recolher seção aborta consulta pendente e ignora resposta atrasada", async () => {
+  const antigo = api.defaults.adapter; let liberar, signal;
+  api.defaults.adapter = c => {
+    if (c.url === "/admin/dashboard/metricas") { signal = c.signal; return new Promise(resolve => { liberar = () => resolve({ config: c, status: 200, headers: {}, data: { success: true, data: metricasFixture(c.params.inicio, c.params.fim) } }); }); }
+    return antigo(c);
+  };
+  render(<MemoryRouter><AdminDashboard /></MemoryRouter>);
+  await screen.findByRole("button", { name: "Consultar visualizações" });
+  fireEvent.click(screen.getByRole("button", { name: "Consultar visualizações" }));
+  await waitFor(() => expect(signal).toBeTruthy());
+  fireEvent.click(screen.getByRole("button", { name: "Recolher visualizações" }));
+  expect(signal.aborted).toBe(true);
+  liberar();
+  await waitFor(() => expect(screen.queryByRole("heading", { name: "Patrimônios mais visualizados" })).toBeNull());
 });
 test("valores acima do limite seguro aparecem exatos e não desenham gráficos", async () => {
   resposta = metricasFixture("2026-09-27");
@@ -308,7 +343,8 @@ test("cobertura observada distingue falha, coleta desativada e ausência; preser
   });
   const { container } = render(<MetricasDashboard />);
   await pronto();
-  expect(screen.getByText(/Cobertura por sondagem/)).toBeTruthy();
+  expect(screen.getByText(/sondagem a cada cinco minutos/)).toBeTruthy();
+  fireEvent.click(screen.getByText("Metodologia e cobertura operacional"));
   expect(
     screen.getByText(/coleta desativada: 1; falhas: 1; sem observação: 1/),
   ).toBeTruthy();
@@ -316,12 +352,11 @@ test("cobertura observada distingue falha, coleta desativada e ausência; preser
   expect(
     screen.getByText(/dados anteriores a 26\/09\/2025 indisponíveis/),
   ).toBeTruthy();
-  fireEvent.click(screen.getByText("Cobertura diária"));
   expect(
     screen.getByRole("row", {
       name: "26/10/2026 (parcial) Cobertura parcial 4 1 1 1 1",
     }),
   ).toBeTruthy();
-  expect(screen.getByText(/Total registrado/).textContent).toContain("12");
+  expect(screen.getByText("Visualizações qualificadas").parentElement.querySelector("dd").textContent).toContain("12");
   expect(container.querySelectorAll("svg.recharts-surface")).toHaveLength(3);
 });

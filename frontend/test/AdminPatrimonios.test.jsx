@@ -56,6 +56,7 @@ beforeEach(() => {
   flags.geo.mockResolvedValue({ lat: -23.46, lng: -46.54 });
   records = [fixture(), fixture(secondId, "Outro patrimônio")]; calls = []; hook = null;
   Element.prototype.scrollIntoView = vi.fn();
+  vi.spyOn(Element.prototype, "getClientRects").mockReturnValue([{ width: 100, height: 40 }]);
   vi.spyOn(window, "confirm").mockReturnValue(true);
   vi.spyOn(console, "error").mockImplementation(() => {});
   api.defaults.adapter = async config => {
@@ -124,7 +125,7 @@ async function load() {
 async function edit() {
   const user = await load();
   await user.click(screen.getByRole("button", { name: "Editar Estação" }));
-  await screen.findByRole("heading", { name: "Editar patrimônio" });
+  await screen.findByLabelText("Nome");
   return user;
 }
 
@@ -199,30 +200,33 @@ test("FUNC-1B: cadastro novo mantém gerenciamento desabilitado antes do UUID", 
   expect(screen.getByRole("button", { name: "Adicionar seção" }).closest("fieldset").disabled).toBe(true);
 });
 
-test("troca pendente mantém o editor inerte e falha preserva o rascunho local", async () => {
+test("modal impede troca pelo fundo; recusar descarte preserva o rascunho", async () => {
   const user = await edit();
   fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Nome ainda não salvo" } });
-  let falhar;
-  hook = config => config.url === `/admin/patrimonios/${secondId}`
-    ? new Promise((_, reject) => { falhar = () => reject(Object.assign(new Error("Indisponível"), { config, response: { status: 503 } })); })
-    : null;
-  await user.click(screen.getByRole("button", { name: "Editar Outro patrimônio" }));
-  expect(screen.getByLabelText("Nome").closest("[inert]")).not.toBeNull();
-  expect(screen.getByRole("button", { name: "Novo patrimônio" }).disabled).toBe(true);
-  await act(async () => falhar());
+  const outro = screen.getByRole("button", { name: "Editar Outro patrimônio" });
+  expect(outro.closest("[inert]")).not.toBeNull();
+  fireEvent.click(outro); // mesmo uma ativação programática não troca o editor
+  expect(calls.some(c => c.url.endsWith(secondId))).toBe(false);
+  window.confirm.mockReturnValueOnce(false);
+  await user.click(screen.getByRole("button", { name: "Cancelar" }));
+  expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining("não salvas"));
   expect(screen.getByLabelText("Nome").value).toBe("Nome ainda não salvo");
-  expect(screen.getByLabelText("Nome").closest("[inert]")).toBeNull();
+  expect(screen.getByRole("img", { name: "Fachada existente" })).toBeTruthy();
   expect(calls.filter(c => c.method !== "get")).toHaveLength(0);
 });
 
-test("EDITOR preserva formulário quando o destino foi publicado após listar", async () => {
+test("EDITOR confirma descarte antes de abrir destino publicado após listar", async () => {
   flags.perfil = "EDITOR";
   const user = await edit();
   fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Rascunho local" } });
   records[1].status = "PUBLICADO";
+  window.confirm.mockReturnValueOnce(false);
+  await user.click(screen.getByRole("button", { name: "Fechar edição" }));
+  expect(screen.getByLabelText("Nome").value).toBe("Rascunho local");
+  await user.click(screen.getByRole("button", { name: "Fechar edição" }));
   await user.click(screen.getByRole("button", { name: "Editar Outro patrimônio" }));
   await screen.findByText(/não está mais em rascunho/);
-  expect(screen.getByLabelText("Nome").value).toBe("Rascunho local");
+  expect(screen.queryByLabelText("Nome")).toBeNull();
   expect(calls.filter(c => c.method !== "get")).toHaveLength(0);
 });
 
@@ -304,12 +308,12 @@ test("lápis busca pelo UUID, aguarda detalhe e abre edição completa com foco 
     : null;
   const user = await load();
   await user.click(screen.getByRole("button", { name: "Editar Estação" }));
-  expect(await screen.findByRole("status")).toHaveProperty("textContent", "Carregando patrimônio para edição…");
-  expect(screen.queryByRole("heading", { name: "Editar patrimônio" })).toBeNull();
-  expect(screen.getByRole("button", { name: "Editar Outro patrimônio" }).disabled).toBe(true);
-  expect(screen.getByRole("button", { name: "Novo patrimônio" }).disabled).toBe(true);
+  expect((await screen.findByText("Carregando patrimônio para edição…")).getAttribute("role")).toBe("status");
+  expect(screen.getByRole("heading", { name: "Editar patrimônio" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Editar Outro patrimônio" }).closest("[inert]")).not.toBeNull();
+  expect(screen.getByRole("button", { name: "Novo patrimônio" }).closest("[inert]")).not.toBeNull();
   release();
-  await screen.findByRole("heading", { name: "Editar patrimônio" });
+  await screen.findByLabelText("Nome");
   expect(calls.some(c => c.url === "/admin/patrimonios/" + id && c.method === "get")).toBe(true);
   expect(screen.getByLabelText("Nome").value).toBe("Estação");
   expect(screen.getByLabelText("Categoria").value).toBe(cats[0].id);
@@ -318,7 +322,7 @@ test("lápis busca pelo UUID, aguarda detalhe e abre edição completa com foco 
   expect(screen.getByLabelText("História (opcional)").value).toBe(records[0].historia);
   expect(screen.getByRole("img", { name: "Fachada existente" }).src).toBe("http://localhost:3333/uploads/patrimonios/existente.jpg");
   await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Nome")));
-  expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
+  expect(Element.prototype.scrollIntoView.mock.contexts).not.toContain(screen.getByLabelText("Nome").closest("form"));
   expect(screen.queryByRole("heading", { name: "Novo patrimônio" })).toBeNull();
 });
 
@@ -405,32 +409,44 @@ test.each([400, 401, 403, 404, 409])("erro %i ao salvar aparece e mantém formul
   expect(screen.getByRole("button", { name: "Salvar" }).disabled).toBe(false);
 });
 
-test("falha ao alternar para outro patrimônio preserva alterações não salvas", async () => {
+test("descarte recusado protege alterações e imagens antes de abrir patrimônio removido", async () => {
   const user = await edit();
-  await user.clear(screen.getByLabelText("Nome"));
-  await user.type(screen.getByLabelText("Nome"), "Rascunho local que não pode sumir");
+  fireEvent.change(screen.getByLabelText("Nome"), { target: { value: "Rascunho local que não pode sumir" } });
+  window.confirm.mockReturnValueOnce(false);
+  await user.click(screen.getByRole("button", { name: "Cancelar" }));
+  expect(screen.getByLabelText("Nome").value).toBe("Rascunho local que não pode sumir");
+  expect(screen.getByRole("img", { name: "Fachada existente" })).toBeTruthy();
+  expect(calls.some(c => c.url.endsWith(secondId))).toBe(false);
+  await user.click(screen.getByRole("button", { name: "Cancelar" }));
   hook = config => { if (config.url.endsWith(secondId)) rejectApi(config, 404, "Patrimônio removido."); };
   await user.click(screen.getByRole("button", { name: "Editar Outro patrimônio" }));
   await screen.findByText("Patrimônio removido.");
-  expect(screen.getByLabelText("Nome").value).toBe("Rascunho local que não pode sumir");
-  expect(screen.getByRole("img", { name: "Fachada existente" })).toBeTruthy();
+  expect(screen.queryByLabelText("Nome")).toBeNull();
+  expect(screen.queryByRole("button", { name: "Tentar novamente" })).toBeNull();
+  expect(calls.filter(c => c.method !== "get")).toHaveLength(0);
 });
 
-test("alternar com sucesso faz uma consulta para o novo detalhe", async () => {
+test("fechar e abrir outro modal faz uma consulta para o novo detalhe", async () => {
   const user = await edit();
+  await user.click(screen.getByRole("button", { name: "Cancelar" }));
   await user.click(screen.getByRole("button", { name: "Editar Outro patrimônio" }));
   await waitFor(() => expect(screen.getByLabelText("Nome").value).toBe("Outro patrimônio"));
   expect(calls.filter(c => c.method === "get" && c.url === `/admin/patrimonios/${secondId}`)).toHaveLength(1);
 });
 
-test("falha ao carregar outro detalhe é visível e preserva formulário e imagens atuais", async () => {
+test("falha de rede no próximo modal mantém lista e permite retry sem gravação", async () => {
   const user = await edit();
-  hook = config => { if (config.url.endsWith(secondId)) rejectApi(config, 404, "Patrimônio removido."); };
+  await user.click(screen.getByRole("button", { name: "Cancelar" }));
+  hook = config => { if (config.url.endsWith(secondId)) rejectApi(config, 503, "Detalhe indisponível."); };
   await user.click(screen.getByRole("button", { name: "Editar Outro patrimônio" }));
-  expect(within(await screen.findByRole("alert")).getByText("Patrimônio removido.")).toBeTruthy();
-  expect(screen.getByLabelText("Nome").value).toBe("Estação");
-  expect(screen.getByRole("img", { name: "Fachada existente" })).toBeTruthy();
+  expect(within(await screen.findByRole("alert")).getByText("Detalhe indisponível.")).toBeTruthy();
+  expect(screen.getByRole("region", { name: "Lista de patrimônios" })).toBeTruthy();
   expect(flags.mostrarErro).toHaveBeenCalled();
+  hook = null;
+  await user.click(screen.getByRole("button", { name: "Tentar novamente" }));
+  expect((await screen.findByLabelText("Nome")).value).toBe("Outro patrimônio");
+  expect(screen.getByRole("img", { name: "Fachada existente" })).toBeTruthy();
+  expect(calls.filter(c => c.method !== "get")).toHaveLength(0);
 });
 
 test.each([
@@ -443,7 +459,7 @@ test.each([
   expect(button.disabled).toBe(!allowed);
   if (!allowed) expect(button.getAttribute("aria-label")).toContain("editores só podem editar rascunhos");
   await user.click(button);
-  if (allowed) await screen.findByRole("heading", { name: "Editar patrimônio" });
+  if (allowed) await screen.findByLabelText("Nome");
   else {
     expect(screen.queryByRole("heading", { name: "Editar patrimônio" })).toBeNull();
     expect(calls.some(c => c.url.endsWith(id))).toBe(false);
@@ -460,7 +476,8 @@ test("EDITOR recebe explicação se detalhe mudou para PUBLICADO após listagem"
   const user = await load(); records[0].status = "PUBLICADO";
   await user.click(screen.getByRole("button", { name: "Editar Estação" }));
   expect((await screen.findByRole("alert")).textContent).toContain("não está mais em rascunho");
-  expect(screen.queryByRole("heading", { name: "Editar patrimônio" })).toBeNull();
+  expect(screen.queryByLabelText("Nome")).toBeNull();
+  expect(screen.getByRole("dialog", { name: "Editar patrimônio" })).toBeTruthy();
 });
 
 test.each([false, true])("modo sem geocoding: endereço alterado=%s preserva ou limpa o par", async mudou => {
@@ -514,14 +531,14 @@ test("publicar e arquivar confirmam, usam UUID e recarregam a lista; cancelar n�
 test("upload multipart preserva imagem anterior; operações bloqueiam troca de patrimônio; remoção usa ID da imagem", async () => {
   const user = await edit();
   const file = new File(["fixture"], "nova.png", { type: "image/png" });
-  const form = screen.getByRole("heading", { name: "Editar patrimônio" }).closest("form");
+  const form = screen.getByLabelText("Nome").closest("form");
   const input = form.querySelector('input[type="file"][accept*="image/png"]');
   await user.upload(input, file);
   let release;
   hook = config => config.method === "post" ? new Promise(resolve => { release = () => resolve(reply(config, { id: "imagem-nova", url: "/uploads/nova.png", textoAlternativo: "Estação", principal: false, ordem: 1 })); }) : null;
   await user.click(screen.getByRole("button", { name: "Enviar imagem" }));
-  expect(screen.getByRole("button", { name: "Editar Outro patrimônio" }).disabled).toBe(true);
-  expect(screen.getByRole("button", { name: "Novo patrimônio" }).disabled).toBe(true);
+  expect(screen.getByRole("button", { name: "Editar Outro patrimônio" }).closest("[inert]")).not.toBeNull();
+  expect(screen.getByRole("button", { name: "Novo patrimônio" }).closest("[inert]")).not.toBeNull();
   release();
   await screen.findByRole("img", { name: "Estação" });
   expect(screen.getByRole("img", { name: "Fachada existente" })).toBeTruthy();
@@ -546,7 +563,7 @@ test("novo usa POST e reabre edição; cancelar não grava", async () => {
   expect(screen.getByLabelText("Resumo").value).toBe("");
   await user.type(screen.getByLabelText("Resumo"), "Resumo manual novo");
   await user.click(screen.getByRole("button", { name: "Salvar" }));
-  await screen.findByRole("heading", { name: "Editar patrimônio" });
+  await screen.findByLabelText("Nome");
   expect(calls.filter(c => c.method === "post")).toHaveLength(1);
   expect(calls.find(c => c.method === "post").body).not.toHaveProperty("raioProtecaoEntornoMetros");
   expect(screen.getByLabelText("Nome").value).toBe("Novo bem");
@@ -564,7 +581,7 @@ test("401 limpa a sessão; upload inválido é recusado antes de rede", async ()
   await user.click(screen.getByRole("button", { name: "Salvar" }));
   await screen.findByRole("alert");
   expect(sessionStorage.getItem(CHAVE_SESSAO_MOCK)).toBeNull();
-  const form = screen.getByRole("heading", { name: "Editar patrimônio" }).closest("form");
+  const form = screen.getByLabelText("Nome").closest("form");
   const input = form.querySelector('input[type="file"][accept*="image/png"]');
   await userEvent.setup({ applyAccept: false }).upload(input, new File(["x"], "bad.txt", { type: "text/plain" }));
   expect(within(form).getAllByRole("alert").some(el => el.textContent.includes("Formato não suportado"))).toBe(true);
@@ -669,7 +686,9 @@ test("cancelar resumo manual descarta mudanças e novo formulário começa vazio
   await user.click(screen.getByRole("button", { name: "Cancelar" }));
   await user.click(screen.getByRole("button", { name: "Editar Estação" }));
   expect((await screen.findByLabelText("Resumo")).value).toBe("Resumo editorial próprio.");
+  await user.click(screen.getByRole("button", { name: "Cancelar" }));
   await user.click(screen.getByRole("button", { name: "Novo patrimônio" }));
+  await screen.findByLabelText("Nome");
   expect(screen.getByLabelText("Resumo").value).toBe("");
   expect(screen.getByLabelText("Descrição").value).toBe("");
   expect(calls.some(c => ["post", "patch"].includes(c.method))).toBe(false);
@@ -683,8 +702,8 @@ test("erros de publicar e de upload são tratados e liberam os botões", async (
   expect(screen.getByRole("button", { name: "Publicar Estação" }).disabled).toBe(false);
   hook = null;
   await user.click(screen.getByRole("button", { name: "Editar Estação" }));
-  await screen.findByRole("heading", { name: "Editar patrimônio" });
-  const form = screen.getByRole("heading", { name: "Editar patrimônio" }).closest("form");
+  await screen.findByLabelText("Nome");
+  const form = screen.getByLabelText("Nome").closest("form");
   await user.upload(form.querySelector('input[type="file"][accept*="image/png"]'), new File(["fixture"], "nova.png", { type: "image/png" }));
   hook = config => { if (config.method === "post") rejectApi(config, 413, "Arquivo grande."); };
   await user.click(screen.getByRole("button", { name: "Enviar imagem" }));
@@ -755,7 +774,7 @@ test("consulta pendente mostra feedback sem bloquear digitação/cancelamento", 
   const user = await novo();
   digitarCep();
   await esperarDebounce();
-  expect(screen.getByRole("status").textContent).toBe("Consultando CEP...");
+  expect(within(screen.getByLabelText("Nome").closest("form")).getByRole("status").textContent).toBe("Consultando CEP...");
   expect(screen.getByLabelText("CEP").getAttribute("aria-describedby")).toBe("patrimonio-cep-feedback");
   expect(screen.getByRole("button", { name: "Salvar" }).disabled).toBe(false);
   digitar("Endereço", "Correção durante consulta");
@@ -772,14 +791,14 @@ test.each([
   const user = await novo();
   digitarCep();
   await esperarDebounce();
-  expect(screen.getByRole("status").textContent).toBe(message);
+  expect(within(screen.getByLabelText("Nome").closest("form")).getByRole("status").textContent).toBe(message);
   digitar("Nome", "Cadastro manual");
   digitar("Endereço", "Rua manual");
   digitar("Bairro", "Bairro manual");
   digitar("Descrição", "Descrição completa independente.");
   fireEvent.change(screen.getByPlaceholderText("Escreva um resumo curto do patrimônio."), { target: { value: "Resumo manual." } });
   await user.click(screen.getByRole("button", { name: "Salvar" }));
-  await screen.findByRole("heading", { name: "Editar patrimônio" });
+  await screen.findByLabelText("Nome");
   expect(calls.find(c => c.method === "post").body.localizacao.endereco).toBe("Rua manual");
   expect(flags.mostrarErro).not.toHaveBeenCalled();
 });
@@ -817,7 +836,7 @@ test("apagar parte do CEP invalida resposta pendente e limpa feedback", async ()
   digitarCep();
   await esperarDebounce();
   digitarCep("07112-00");
-  expect(screen.queryByRole("status")).toBeNull();
+  expect(within(screen.getByLabelText("Nome").closest("form")).queryByRole("status")).toBeNull();
   await act(async () => resolver(postal));
   expect(screen.getByLabelText("Endereço").value).toBe("");
   expect(flags.cep).toHaveBeenCalledTimes(1);
@@ -888,10 +907,11 @@ test.each(["cancelar", "novo", "editar", "desmontar"])("resposta pendente não v
   await esperarDebounce();
   const signal = flags.cep.mock.calls[0][1].signal;
   if (acao === "cancelar") await user.click(screen.getByRole("button", { name: "Cancelar" }));
+  if (["novo", "editar"].includes(acao)) await user.click(screen.getByRole("button", { name: "Cancelar" }));
   if (acao === "novo") await user.click(screen.getByRole("button", { name: "Novo patrimônio" }));
   if (acao === "editar") {
     await user.click(screen.getByRole("button", { name: "Editar Estação" }));
-    await screen.findByRole("heading", { name: "Editar patrimônio" });
+    await screen.findByLabelText("Nome");
   }
   if (acao === "desmontar") cleanup();
   expect(signal.aborted).toBe(true);
@@ -921,7 +941,7 @@ test.each(["ADMIN", "EDITOR"])("%s cria com CEP, geocodifica só no save e faz P
   digitar("Complemento", "Fundos");
   expect(flags.geo).not.toHaveBeenCalled();
   await user.click(screen.getByRole("button", { name: "Salvar" }));
-  await screen.findByRole("heading", { name: "Editar patrimônio" });
+  await screen.findByLabelText("Nome");
   expect(flags.geo).toHaveBeenCalledTimes(1);
   expect(flags.geo).toHaveBeenCalledWith(expect.objectContaining({ ...postal, cep: "07112-000", numero: "80" }));
   const post = calls.find(c => c.method === "post");
@@ -1102,4 +1122,69 @@ test.each(["0", "-1", "1,0001", "1000000000", "abc", "Infinity"])("raio invalido
   await user.click(screen.getByRole("button", { name: "Salvar" }));
   expect(calls.some(c => c.method === "patch")).toBe(false);
   expect(screen.getByText(/raio.*(positivo|entre)/)).toBeTruthy();
+});
+
+test("POST persistido seguido de falha no detalhe: retry usa UUID e próximo save faz PATCH", async () => {
+  const user = await novo();
+  await screen.findByLabelText("Nome");
+  for (const [campo, valor] of [["Nome", "Rascunho único"], ["CEP", "07010-000"], ["Endereço", "Rua"], ["Bairro", "Centro"], ["Descrição", "Descrição completa"], ["Resumo", "Resumo próprio"]]) digitar(campo, valor);
+  const criadoId = "55555555-5555-4555-8555-555555555555";
+  hook = config => { if (config.method === "get" && config.url.endsWith(criadoId)) rejectApi(config, 503, "Recarga indisponível"); };
+  const modal = screen.getByRole("dialog");
+  await user.click(screen.getByRole("button", { name: "Salvar" }));
+  await screen.findByText("Recarga indisponível");
+  expect(screen.getByRole("dialog")).toBe(modal);
+  expect(screen.getByRole("heading", { name: "Editar patrimônio" })).toBeTruthy();
+  expect(calls.filter(c => c.method === "post" && c.url === "/admin/patrimonios")).toHaveLength(1);
+  expect(records.filter(p => p.id === criadoId)).toHaveLength(1);
+  hook = null;
+  await user.click(screen.getByRole("button", { name: "Tentar novamente" }));
+  expect((await screen.findByLabelText("Nome")).value).toBe("Rascunho único");
+  expect(screen.getByRole("dialog")).toBe(modal);
+  digitar("Nome", "Rascunho revisado");
+  await user.click(screen.getByRole("button", { name: "Salvar" }));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(calls.filter(c => c.method === "post" && c.url === "/admin/patrimonios")).toHaveLength(1);
+  expect(calls.find(c => c.method === "patch").url).toBe(`/admin/patrimonios/${criadoId}`);
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Editar Rascunho revisado" }));
+});
+
+test("ações externas usam formulário nativo e campo obrigatório bloqueia submit", async () => {
+  const user = await edit();
+  const nome = screen.getByLabelText("Nome");
+  const form = nome.form;
+  const salvar = screen.getByRole("button", { name: "Salvar" });
+  expect(salvar.closest("form")).toBeNull();
+  expect(salvar.form).toBe(form);
+  expect(salvar.getAttribute("form")).toBe(form.id);
+  await user.clear(nome);
+  await user.click(salvar);
+  expect(nome.validity.valueMissing).toBe(true);
+  expect(calls.some(c => c.method === "patch")).toBe(false);
+  await user.type(nome, "Nome pelo formulário");
+  await user.click(salvar);
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(calls.find(c => c.method === "patch").body.nome).toBe("Nome pelo formulário");
+});
+
+test("recarga silenciosa preserva tabela e posição; falha posterior não desfaz PATCH", async () => {
+  const user = await edit();
+  const tabela = screen.getByRole("region", { name: "Lista de patrimônios" });
+  tabela.scrollTop = 137; tabela.scrollLeft = 48;
+  let falhar;
+  hook = config => config.url === "/admin/patrimonios" && config.method === "get"
+    ? new Promise((_, reject) => { falhar = () => reject(Error("lista offline")); }) : null;
+  digitar("Nome", "Nome gravado");
+  await user.click(screen.getByRole("button", { name: "Salvar" }));
+  await waitFor(() => expect(falhar).toBeTypeOf("function"));
+  expect(screen.getByRole("region", { name: "Lista de patrimônios" })).toBe(tabela);
+  expect(tabela.scrollTop).toBe(137); expect(tabela.scrollLeft).toBe(48);
+  expect(screen.getByRole("button", { name: /Salvando/ }).disabled).toBe(true);
+  await act(async () => falhar());
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await screen.findByText(/alterações foram gravadas.*não foi possível atualizar a listagem/);
+  expect(records[0].nome).toBe("Nome gravado");
+  expect(calls.filter(c => c.method === "patch")).toHaveLength(1);
+  expect(screen.getByRole("region", { name: "Lista de patrimônios" })).toBe(tabela);
+  expect(tabela.scrollTop).toBe(137); expect(tabela.scrollLeft).toBe(48);
 });

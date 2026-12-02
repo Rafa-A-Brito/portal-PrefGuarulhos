@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   PlusIcon,
   PencilIcon,
@@ -10,7 +10,7 @@ import { useAuth } from "../../../hooks/useAuth";
 import { useErroModal } from "../../../hooks/useErroModal";
 import { listarCategorias } from "../../../services/patrimoniosApi";
 import * as adminApi from "../../../services/adminApi";
-import PatrimonioEditor from "../components/PatrimonioEditor";
+import EditarPatrimonioModal from "../components/EditarPatrimonioModal";
 
 const ROTULO_STATUS = {
   RASCUNHO: "Rascunho",
@@ -19,8 +19,9 @@ const ROTULO_STATUS = {
 };
 
 // O formulário de criação/edição vive em components/PatrimonioEditor.jsx e é o
-// mesmo usado no modal da página pública de detalhe (D3E). Esta página cuida
-// da lista, dos filtros/legenda, de publicar/arquivar e de abrir o editor.
+// mesmo usado no modal da página pública de detalhe (D3E). Aqui ele aparece
+// dentro de EditarPatrimonioModal (o mesmo modal da ficha pública). Esta página
+// cuida da lista, dos filtros/legenda, de publicar/arquivar e de abrir o modal.
 export default function AdminPatrimonios() {
   const { usuario } = useAuth();
   const { mostrarErro } = useErroModal();
@@ -32,20 +33,22 @@ export default function AdminPatrimonios() {
   const [categorias, setCategorias] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState(null);
+  const [avisoLista, setAvisoLista] = useState(null);
 
-  // editor: null = fechado; senão { chave, idInicial } ("novo" ou UUID).
-  // `chave` força um editor novo a cada abertura. `editandoId` acompanha o
-  // UUID atual (muda quando um "novo" é criado e passa a ser edição).
+  // editor: null = fechado; senão { chave, idInicial, nome } (idInicial é
+  // "novo" ou o UUID). `chave` força um modal novo a cada abertura.
+  // `editandoIdRef` acompanha o UUID atual (muda quando um "novo" é criado) e
+  // `gatilhoRef` o botão que abriu o modal, para devolver o foco ao fechar.
   const [editor, setEditor] = useState(null);
-  const [editandoId, setEditandoId] = useState(null);
-  const [editorOcupado, setEditorOcupado] = useState(false);
+  const editandoIdRef = useRef(null);
+  const gatilhoRef = useRef(null);
+  const tabelaRef = useRef(null);
+  const novoRef = useRef(null);
+  const pedidoLista = useRef(0);
   const [acaoEmAndamento, setAcaoEmAndamento] = useState(null);
-  const [verificandoDestino, setVerificandoDestino] = useState(false);
-  const pedidoDestino = useRef(0);
   const [erroAcao, setErroAcao] = useState(null);
 
-  const ocupado =
-    editorOcupado || verificandoDestino || acaoEmAndamento !== null;
+  const ocupado = acaoEmAndamento !== null;
 
   const contagemPorCategoria = useMemo(
     () =>
@@ -56,104 +59,106 @@ export default function AdminPatrimonios() {
     [patrimonios],
   );
 
-  async function carregarPatrimonios() {
-    setCarregando(true);
-    setErro(null);
+  // `silencioso`: recarga depois de uma gravação. A tabela (e a posição da
+  // rolagem) continuam na tela, sem "Carregando..."; se a recarga falhar, a
+  // lista anterior é mantida e só um aviso é mostrado.
+  const carregarPatrimonios = useCallback(
+    async ({ silencioso = false } = {}) => {
+      const pedido = ++pedidoLista.current;
+      if (!silencioso) {
+        setCarregando(true);
+        setErro(null);
+      }
 
-    try {
-      const [lista, cats] = await Promise.all([
-        adminApi.listarPatrimoniosAdmin(),
-        listarCategorias(),
-      ]);
-      setPatrimonios(lista);
-      setCategorias(cats);
-    } catch (err) {
-      setErro("Não foi possível carregar os patrimônios.");
-      mostrarErro(err, { origem: "AdminPatrimonios › carregar" });
-    } finally {
-      setCarregando(false);
-    }
-  }
+      try {
+        const [lista, cats] = await Promise.all([
+          adminApi.listarPatrimoniosAdmin(),
+          listarCategorias(),
+        ]);
+        if (pedido !== pedidoLista.current) return;
+        setPatrimonios(lista);
+        setCategorias(cats);
+        setErro(null);
+        setAvisoLista(null);
+      } catch (err) {
+        if (pedido !== pedidoLista.current) return;
+        if (silencioso) {
+          setAvisoLista(
+            "As alterações foram gravadas, mas não foi possível atualizar a listagem. Recarregue a página para conferir.",
+          );
+        } else {
+          setErro("Não foi possível carregar os patrimônios.");
+        }
+        mostrarErro(err, { origem: "AdminPatrimonios › carregar" });
+      } finally {
+        if (!silencioso) setCarregando(false);
+      }
+    },
+    [mostrarErro],
+  );
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    carregarPatrimonios();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    void carregarPatrimonios();
+    return () => {
+      // Contador de pedidos, não um nó DOM: invalida também recargas recentes.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+      pedidoLista.current++;
+    };
+  }, [carregarPatrimonios]);
 
-  function abrirEditor(idInicial, detalheInicial = null) {
-    pedidoDestino.current++;
+  function abrirEditor(idInicial, nome, gatilho) {
     setErroAcao(null);
-    setEditandoId(idInicial);
+    editandoIdRef.current = idInicial;
+    gatilhoRef.current = gatilho ?? null;
     setEditor((atual) => ({
       chave: (atual?.chave ?? 0) + 1,
       idInicial,
-      detalheInicial,
+      nome,
     }));
   }
 
-  function abrirNovo() {
-    if (ocupado) return;
-    abrirEditor("novo");
+  function abrirNovo(evento) {
+    if (ocupado || editor) return;
+    abrirEditor("novo", undefined, evento.currentTarget);
   }
 
-  async function abrirEdicao(resumo) {
-    if (ocupado) return;
+  function abrirEdicao(resumo, evento) {
+    if (ocupado || editor) return;
     if (resumo.status && !podeEditar(resumo)) {
       setErroAcao("Editores só podem editar patrimônios em rascunho.");
       return;
     }
-
-    // Ao mudar de patrimônio, não desmonte o formulário atual antes de
-    // confirmar que o outro detalhe pode ser carregado. Em falhas de rede,
-    // remoção ou permissão, preservamos inclusive edições e imagens locais.
-    let detalhePrecarregado = null;
-    if (editor && editandoId && editandoId !== resumo.uuid) {
-      const pedido = ++pedidoDestino.current;
-      setVerificandoDestino(true);
-      try {
-        const detalhe = await adminApi.buscarPatrimonioAdmin(resumo.uuid);
-        if (pedido !== pedidoDestino.current) return;
-        if (!podeEditar(detalhe)) {
-          setErroAcao(
-            "Este patrimônio não está mais em rascunho. Somente ADMIN pode editá-lo.",
-          );
-          return;
-        }
-        detalhePrecarregado = detalhe;
-      } catch (err) {
-        if (pedido !== pedidoDestino.current) return;
-        setErroAcao(adminApi.extrairMensagemDeErro(err));
-        mostrarErro(err, { origem: "AdminPatrimonios › abrir edição" });
-        return;
-      } finally {
-        if (pedido === pedidoDestino.current) setVerificandoDestino(false);
-      }
-    }
-    abrirEditor(resumo.uuid, detalhePrecarregado);
+    // O editor busca o detalhe e revalida o status (rascunho x ADMIN).
+    abrirEditor(resumo.uuid, resumo.nome, evento.currentTarget);
   }
 
-  function fecharFormulario() {
-    pedidoDestino.current++;
-    setVerificandoDestino(false);
+  // Modal fechado. Se algo foi gravado na hora (criação, imagem, referência,
+  // ligação) sem passar pelo Salvar final, a lista é atualizada em silêncio.
+  function aoFecharModal({ atualizar } = {}) {
     setEditor(null);
-    setEditandoId(null);
-    setEditorOcupado(false);
+    if (atualizar) void carregarPatrimonios({ silencioso: true });
   }
 
-  useEffect(
-    () => () => {
-      pedidoDestino.current++;
-    },
-    [],
-  );
-
-  // Gravação principal concluída. Criar mantém o editor aberto (para enviar
-  // imagens); atualizar fecha. Nos dois casos a lista é recarregada.
-  function aoSalvar({ criado }) {
-    if (!criado) fecharFormulario();
-    void carregarPatrimonios();
-  }
+  // Para onde o foco volta ao fechar: o botão "Editar" da linha (estável
+  // mesmo se a lista foi recarregada); senão o gatilho original; senão a
+  // própria tabela ou o botão "Novo patrimônio".
+  const resolverRetornoFoco = useCallback(() => {
+    const livre = (el) => el && el.isConnected && !el.disabled;
+    const id = editandoIdRef.current;
+    const botaoLinha =
+      id && id !== "novo"
+        ? [
+            ...(tabelaRef.current?.querySelectorAll("[data-editar-uuid]") ??
+              []),
+          ].find((el) => el.dataset.editarUuid === id)
+        : null;
+    return (
+      [botaoLinha, gatilhoRef.current, tabelaRef.current, novoRef.current].find(
+        livre,
+      ) ?? null
+    );
+  }, []);
 
   // ===== Publicar / arquivar (somente ADMIN) =====
 
@@ -173,8 +178,7 @@ export default function AdminPatrimonios() {
       if (publicar) await adminApi.publicarPatrimonio(patrimonio.uuid);
       else await adminApi.arquivarPatrimonio(patrimonio.uuid);
 
-      if (editandoId === patrimonio.uuid) fecharFormulario();
-      await carregarPatrimonios();
+      await carregarPatrimonios({ silencioso: true });
     } catch (err) {
       mostrarErro(err, {
         origem: `AdminPatrimonios › ${acao}`,
@@ -201,6 +205,7 @@ export default function AdminPatrimonios() {
         <button
           type="button"
           className="btn-solid"
+          ref={novoRef}
           disabled={ocupado || carregando}
           onClick={abrirNovo}
         >
@@ -215,19 +220,26 @@ export default function AdminPatrimonios() {
         </p>
       )}
 
+      {avisoLista && (
+        <p className="admin-form-erro" role="alert">
+          {avisoLista}
+        </p>
+      )}
+
       {editor && (
-        <div inert={verificandoDestino} aria-busy={verificandoDestino}>
-          <PatrimonioEditor
-            key={editor.chave}
-            idInicial={editor.idInicial}
-            detalheInicial={editor.detalheInicial}
-            categorias={categorias}
-            onSaved={aoSalvar}
-            onIdChange={setEditandoId}
-            onCancel={fecharFormulario}
-            onBusyChange={setEditorOcupado}
-          />
-        </div>
+        <EditarPatrimonioModal
+          key={editor.chave}
+          uuid={editor.idInicial}
+          nome={editor.nome}
+          categorias={categorias.length > 0 ? categorias : undefined}
+          onSalvo={() => carregarPatrimonios({ silencioso: true })}
+          onCriado={() => carregarPatrimonios({ silencioso: true })}
+          onIdChange={(id) => {
+            editandoIdRef.current = id;
+          }}
+          onClose={aoFecharModal}
+          retornoFoco={resolverRetornoFoco}
+        />
       )}
 
       {/* Legenda: cada categoria tem a sua cor (veja admin-extras.css) */}
@@ -246,6 +258,7 @@ export default function AdminPatrimonios() {
       ) : (
         <div
           className="admin-patrimonios-tabela"
+          ref={tabelaRef}
           role="region"
           aria-label="Lista de patrimônios"
           tabIndex={0}
@@ -302,8 +315,9 @@ export default function AdminPatrimonios() {
                             ? "Editar"
                             : "Editores só podem editar rascunhos"
                         }
+                        data-editar-uuid={p.uuid}
                         disabled={!podeEditar(p) || ocupado}
-                        onClick={() => abrirEdicao(p)}
+                        onClick={(evento) => abrirEdicao(p, evento)}
                       >
                         <PencilIcon width={16} height={16} />
                       </button>
