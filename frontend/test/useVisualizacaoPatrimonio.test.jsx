@@ -97,7 +97,7 @@ test("ficha real: provisório com UUID não conta; só detalhe confirmado", asyn
   expect(screen.getByRole("heading", { name: "Bem confirmado" })).toBeTruthy();
   await avancar(2000); expect(JSON.parse(eventos()[0][1].body)).toEqual({ patrimonioId: UUID });
 });
-test.each(["ADMIN", "EDITOR", "loading", "preview", "erro", "404"])("ficha %s não coleta", async caso => {
+test.each(["loading", "preview", "erro", "404"])("ficha %s não coleta", async caso => {
   participacao.escolher("aceita");
   const get = vi.spyOn(api, "get");
   if (caso === "erro") get.mockRejectedValue(new Error("offline"));
@@ -106,4 +106,24 @@ test.each(["ADMIN", "EDITOR", "loading", "preview", "erro", "404"])("ficha %s n�
   abrir({ usuario: ["ADMIN", "EDITOR"].includes(caso) ? { perfil: caso } : null,
     carregando: caso === "loading", preview: caso === "preview" });
   await avancar(10000); expect(fetchMock).not.toHaveBeenCalled();
+});
+
+test.each(["ADMIN", "EDITOR"])("%s em ficha pública real coleta somente após dois segundos", async perfil => {
+  participacao.escolher("aceita");
+  vi.spyOn(api, "get").mockResolvedValue({ data: { data: detalhe } });
+  abrir({ usuario: { perfil } });
+  await avancar(0); // O relógio começa após a resposta do detalhe, não no GET.
+  await avancar(1999);
+  expect(fetchMock).not.toHaveBeenCalled();
+  await avancar(1);
+  expect(eventos()).toHaveLength(1);
+  expect(JSON.parse(eventos()[0][1].body)).toEqual({ patrimonioId: UUID });
+});
+
+test.each(["ADMIN", "EDITOR"])("prévia explícita de %s continua sem cookie nem evento", async perfil => {
+  participacao.escolher("aceita");
+  vi.spyOn(api, "get").mockResolvedValue({ data: { data: detalhe } });
+  abrir({ usuario: { perfil }, preview: true });
+  await avancar(10000);
+  expect(fetchMock).not.toHaveBeenCalled();
 });

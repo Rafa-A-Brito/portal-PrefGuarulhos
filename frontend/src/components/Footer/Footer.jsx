@@ -40,10 +40,10 @@ export default function Footer() {
           <Link to="/mapa">Mapas</Link>
           <Link to="/patrimonios">Patrimônios</Link>
           <Link to="/conheca-mais">Conheça mais</Link>
+          <Link to="/contato">Contato</Link>
           <Link to="/sobre-a-equipe" className={styles.destaque}>
             Sobre a equipe
           </Link>
-          <Link to="/contato">Contato</Link>
           {feedbackAtivo() && (
             <Link to="/contato" className={styles.destaque}>
               Avaliar o portal

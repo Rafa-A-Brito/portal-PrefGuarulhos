@@ -57,7 +57,8 @@ function DetalhePorSlug({ slug }) {
       !estado.erro &&
       !verificandoSessao &&
       !editando &&
-      !["ADMIN", "EDITOR"].includes(usuario?.perfil) &&
+      // O perfil da conta não transforma uma ficha pública em prévia.
+      // Prévia explícita e edição continuam excluídas abaixo/acima.
       !estado.detalhe?.mock &&
       !new URLSearchParams(location.search).has("preview"),
   );
