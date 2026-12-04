@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   AcademicCapIcon,
   ArrowLeftIcon,
@@ -26,6 +26,11 @@ import {
 import { listarNovidades } from "../../services/conteudoApi";
 import { useConteudoPublico } from "../../hooks/useConteudoPublico";
 import EstadoConteudo from "../../components/EstadoConteudo";
+import {
+  AvisoEdicaoConteudo,
+  BotaoEditarConteudo,
+  EdicaoConteudoPublicaProvider,
+} from "../../components/EdicaoConteudoPublico/EdicaoConteudoPublico";
 
 // Ícone de cada item no índice (chave = id do item)
 const ICONES = {
@@ -149,6 +154,7 @@ function ItemLinha({ item }) {
         </span>
 
         <h3>{item.titulo}</h3>
+        <BotaoEditarConteudo recurso="novidades" item={item} foco="novidades" />
 
         {(item.quando || item.local) && (
           <ul className="detalhes-meta">
@@ -208,8 +214,25 @@ function ItemLinha({ item }) {
 }
 
 export default function ConhecaMaisDetalhes() {
-  const { hash } = useLocation();
+  const { hash, key: chaveNavegacao } = useLocation();
+  const navigate = useNavigate();
   const novidades = useConteudoPublico(listarNovidades);
+  const { recarregarSilencioso } = novidades;
+  // Cada navegação aplica sua âncora uma vez, inclusive após a carga inicial.
+  // Reordenar/reler a coleção não é uma nova navegação.
+  const navegacaoAplicada = useRef(null);
+  const hashReconciliado = useRef(null);
+  // Se o item da âncora atual deixou de ser público, só a âncora é trocada
+  // (replace), sem salto de rolagem.
+  const reconciliarEdicao = useCallback(
+    ({ id, presente }) => {
+      if (presente || !hash) return;
+      if (decodeURIComponent(hash.slice(1)) !== id) return;
+      hashReconciliado.current = "#conteudo-novidades";
+      navigate({ hash: "#conteudo-novidades" }, { replace: true });
+    },
+    [hash, navigate],
+  );
   const [ordem, setOrdem] = useState("recentes");
   const grupos = useMemo(
     () => agruparNovidades(novidades.itens, ordem),
@@ -269,12 +292,20 @@ export default function ConhecaMaisDetalhes() {
   // Roda ao abrir a página e sempre que o hash muda (dependência: [hash]).
   // Sem hash, volta ao topo.
   useEffect(() => {
+    if (hashReconciliado.current === hash) {
+      hashReconciliado.current = null;
+      navegacaoAplicada.current = chaveNavegacao;
+      return;
+    }
+    if (navegacaoAplicada.current === chaveNavegacao) return;
     if (!hash) {
+      navegacaoAplicada.current = chaveNavegacao;
       window.scrollTo(0, 0);
       return;
     }
     const alvo = document.getElementById(decodeURIComponent(hash.slice(1)));
     if (!alvo) return;
+    navegacaoAplicada.current = chaveNavegacao;
     const reduzir = window.matchMedia(
       "(prefers-reduced-motion: reduce)",
     ).matches;
@@ -282,7 +313,7 @@ export default function ConhecaMaisDetalhes() {
       behavior: reduzir ? "auto" : "smooth",
       block: "start",
     });
-  }, [hash, ids]);
+  }, [hash, ids, chaveNavegacao]);
 
   // Scrollspy: marca como ativo o item que cruza a faixa entre 20% e 30% da
   // altura da tela. O observador acompanha os itens carregados da API.
@@ -369,7 +400,7 @@ export default function ConhecaMaisDetalhes() {
     todosItens[0] ?? { id: "", titulo: "Conteúdo", sigla: "ÍNDICE" };
   const IconeAtivo = ICONES[itemAtivo.slug ?? itemAtivo.id] ?? ListBulletIcon;
 
-  return (
+  const conteudo = (
     <div>
       {/* ===== Topo ===== */}
       <div className="page-hero">
@@ -407,7 +438,12 @@ export default function ConhecaMaisDetalhes() {
           />
         </aside>
 
-        <div className="detalhes-conteudo" id="conteudo-novidades">
+        <div
+          className="detalhes-conteudo"
+          id="conteudo-novidades"
+          tabIndex={-1}
+          data-edicao-foco="novidades"
+        >
           <div
             className="detalhes-toolbar"
             role="group"
@@ -430,6 +466,7 @@ export default function ConhecaMaisDetalhes() {
             ))}
           </div>
           <EstadoConteudo estado={novidades} nome="novidades" />
+          <AvisoEdicaoConteudo recurso="novidades" />
           {grupos.map((grupo) => (
             <section id={grupo.id} className="detalhes-secao" key={grupo.id}>
               <div className="section-head">
@@ -553,5 +590,15 @@ export default function ConhecaMaisDetalhes() {
         </dialog>
       )}
     </div>
+  );
+
+  return (
+    <EdicaoConteudoPublicaProvider
+      recarregar={{ novidades: recarregarSilencioso }}
+      remover={{ novidades: novidades.removerItem }}
+      aoReconciliar={reconciliarEdicao}
+    >
+      {conteudo}
+    </EdicaoConteudoPublicaProvider>
   );
 }

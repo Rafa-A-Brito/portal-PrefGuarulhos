@@ -1,14 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useAuth } from "../../../hooks/useAuth";
-import {
-  listarRegioesAdmin,
-  criarRegiao,
-  atualizarRegiao,
-  erroRegiao,
-} from "../../../services/regioesApi";
+import { listarRegioesAdmin, erroRegiao } from "../../../services/regioesApi";
+const EditarRegiaoModal = lazy(() => import("../components/EditarRegiaoModal"));
 import "./AdminRegioes.css";
 
-const vazio = { nome: "", slug: "", descricao: "", ativo: true };
+// O formulário de criação/edição vive em components/RegiaoEditor.jsx e é
+// exibido por EditarRegiaoModal. Esta página cuida do catálogo: consulta,
+// busca, paginação, bloqueio após falhas e abertura do modal.
 export default function AdminRegioes() {
   const { usuario } = useAuth();
   const admin = usuario?.perfil === "ADMIN";
@@ -22,11 +20,19 @@ export default function AdminRegioes() {
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
   const [sucesso, setSucesso] = useState("");
-  const [editando, setEditando] = useState(null);
-  const [dados, setDados] = useState(vazio);
-  const [salvando, setSalvando] = useState(false);
+  // modal: null (fechado) ou { regiao, chave }. regiao null = nova região.
+  const [modal, setModal] = useState(null);
   const [bloqueado, setBloqueado] = useState(false);
-  const nomeRef = useRef(null);
+  const acionadorRef = useRef(null);
+  const focoPendente = useRef(null);
+  const listaRef = useRef(null);
+  const novaRef = useRef(null);
+  const atualizarRef = useRef(null);
+  const buscaRef = useRef(null);
+  // Gravação confirmada cuja releitura ainda não terminou: se a leitura falhar,
+  // a mensagem diz que a gravação foi feita e só uma nova leitura é oferecida.
+  const gravadoAguardaLeitura = useRef(false);
+
   useEffect(() => {
     if (!admin) return;
     const abort = new AbortController();
@@ -36,6 +42,7 @@ export default function AdminRegioes() {
     )
       .then((result) => {
         if (!abort.signal.aborted) {
+          gravadoAguardaLeitura.current = false;
           setLista(result);
           setErro("");
           setBloqueado(false);
@@ -43,7 +50,11 @@ export default function AdminRegioes() {
       })
       .catch((error) => {
         if (!abort.signal.aborted) {
-          setErro(erroRegiao(error));
+          setErro(
+            gravadoAguardaLeitura.current
+              ? "A região foi salva, mas não foi possível atualizar a lista. Use “Atualizar regiões” para reler o catálogo."
+              : erroRegiao(error),
+          );
           setBloqueado(true);
         }
       })
@@ -52,39 +63,56 @@ export default function AdminRegioes() {
       });
     return () => abort.abort();
   }, [consulta, versao, admin]);
+
+  // Devolve o foco depois que o modal fechou e a lista terminou de recarregar
+  // (os botões da linha ficam desabilitados enquanto carrega).
   useEffect(() => {
-    if (editando) nomeRef.current?.focus();
-  }, [editando]);
+    if (modal || carregando || !focoPendente.current) return;
+    const { id } = focoPendente.current;
+    focoPendente.current = null;
+    const botaoLinha = id
+      ? [
+          ...(listaRef.current?.querySelectorAll("[data-regiao-id]") ?? []),
+        ].find((el) => el.dataset.regiaoId === id)
+      : null;
+    [
+      botaoLinha,
+      acionadorRef.current,
+      bloqueado ? atualizarRef.current : null,
+      novaRef.current,
+      atualizarRef.current,
+      buscaRef.current,
+    ]
+      .find((el) => el?.isConnected && !el.disabled)
+      ?.focus();
+  }, [modal, carregando, bloqueado, lista]);
+
   function carregar() {
     setCarregando(true);
     setVersao((v) => v + 1);
   }
-  async function salvar(event) {
-    event.preventDefault();
-    if (salvando || bloqueado) return;
-    setSalvando(true);
-    setErro("");
+
+  function abrirModal(regiao, acionador) {
+    if (modal) return;
+    acionadorRef.current = acionador;
     setSucesso("");
-    try {
-      const body = {
-        nome: dados.nome.trim(),
-        descricao: dados.descricao.trim() || null,
-        ativo: dados.ativo,
-      };
-      if (editando === "nova")
-        await criarRegiao({ ...body, slug: dados.slug.trim() });
-      else await atualizarRegiao(editando, body);
-      setEditando(null);
-      setSucesso("Região salva. Os vínculos existentes foram preservados.");
-      carregar();
-    } catch (error) {
-      setErro(erroRegiao(error));
-      if ([401, 403, 404, 409].includes(error.response?.status))
-        setBloqueado(true);
-    } finally {
-      setSalvando(false);
-    }
+    setModal({ regiao, chave: (modal?.chave ?? 0) + 1 });
   }
+
+  // Gravação confirmada: só aqui a lista é relida e a mensagem de sucesso
+  // aparece. Falha da releitura nunca repete a escrita.
+  function aoSalvarRegiao({ dados }) {
+    gravadoAguardaLeitura.current = true;
+    setSucesso("Região salva. Os vínculos existentes foram preservados.");
+    focoPendente.current = { id: dados?.id ?? modal?.regiao?.id ?? null };
+    carregar();
+  }
+
+  function aoFecharModal({ salvo } = {}) {
+    if (!salvo) focoPendente.current = { id: modal?.regiao?.id ?? null };
+    setModal(null);
+  }
+
   if (!admin)
     return (
       <p role="alert">Somente ADMIN pode administrar o catálogo de regiões.</p>
@@ -110,6 +138,7 @@ export default function AdminRegioes() {
           <label>
             Buscar região
             <input
+              ref={buscaRef}
               type="search"
               placeholder="Nome ou parte do nome"
               value={busca}
@@ -117,27 +146,24 @@ export default function AdminRegioes() {
               maxLength={100}
             />
           </label>
-          <button disabled={salvando} type="submit" className="btn-outline">
+          <button type="submit" className="btn-outline">
             Buscar
           </button>
         </form>
         <div className="admin-regioes-acoes">
           <button
+            ref={novaRef}
             type="button"
             className="btn-solid"
-            disabled={carregando || salvando || bloqueado}
-            onClick={() => {
-              setDados(vazio);
-              setEditando("nova");
-              setSucesso("");
-            }}
+            disabled={carregando || bloqueado}
+            onClick={(event) => abrirModal(null, event.currentTarget)}
           >
             Nova região
           </button>
           <button
+            ref={atualizarRef}
             type="button"
             className="btn-outline"
-            disabled={salvando}
             onClick={carregar}
           >
             Atualizar regiões
@@ -147,86 +173,10 @@ export default function AdminRegioes() {
       {erro && <p role="alert">{erro}</p>}
       {sucesso && <p role="status">{sucesso}</p>}
       {carregando && <p role="status">Carregando regiões…</p>}
-      {editando && (
-        <form className="admin-form" onSubmit={salvar}>
-          <h2>{editando === "nova" ? "Nova região" : "Editar região"}</h2>
-          <fieldset
-            disabled={salvando || bloqueado}
-            className="admin-regioes-campos"
-          >
-            <legend>Dados da região</legend>
-            <label>
-              Nome da região
-              <input
-                ref={nomeRef}
-                required
-                maxLength={100}
-                value={dados.nome}
-                onChange={(e) => setDados({ ...dados, nome: e.target.value })}
-              />
-            </label>
-            {editando === "nova" ? (
-              <label>
-                Slug
-                <input
-                  required
-                  maxLength={120}
-                  pattern="[a-z0-9]+(-[a-z0-9]+)*"
-                  value={dados.slug}
-                  onChange={(e) => setDados({ ...dados, slug: e.target.value })}
-                  aria-describedby="ajuda-slug-regiao"
-                />
-              </label>
-            ) : (
-              <p>Slug: {dados.slug}</p>
-            )}
-            <p id="ajuda-slug-regiao">
-              Identificador público com letras minúsculas, números e hífens.
-              Permanece estável após criar.
-            </p>
-            <label>
-              Descrição e referência documental
-              <textarea
-                maxLength={2000}
-                rows={4}
-                value={dados.descricao}
-                onChange={(e) =>
-                  setDados({ ...dados, descricao: e.target.value })
-                }
-              />
-            </label>
-            <label className="admin-regioes-check">
-              <input
-                type="checkbox"
-                checked={dados.ativo}
-                onChange={(e) =>
-                  setDados({ ...dados, ativo: e.target.checked })
-                }
-              />
-              Região ativa
-            </label>
-            <p>
-              Inativar impede novas atribuições e preserva os vínculos
-              existentes.
-            </p>
-            <button type="submit" className="btn-solid">
-              {salvando ? "Salvando…" : "Salvar região"}
-            </button>
-          </fieldset>
-          <button
-            type="button"
-            className="btn-outline"
-            disabled={salvando}
-            onClick={() => setEditando(null)}
-          >
-            Cancelar
-          </button>
-        </form>
-      )}
       {!carregando && !erro && lista.itens.length === 0 && (
         <p>Nenhuma região encontrada. O catálogo pode permanecer vazio.</p>
       )}
-      <ul className="admin-regioes-lista">
+      <ul className="admin-regioes-lista" ref={listaRef}>
         {lista.itens.map((r) => (
           <li key={r.id}>
             <div className="admin-regioes-info">
@@ -242,13 +192,10 @@ export default function AdminRegioes() {
             <button
               type="button"
               className="btn-outline"
-              disabled={salvando || carregando || bloqueado}
+              data-regiao-id={r.id}
+              disabled={carregando || bloqueado}
               aria-label={`Editar região ${r.nome}`}
-              onClick={() => {
-                setDados({ ...r, descricao: r.descricao ?? "" });
-                setEditando(r.id);
-                setSucesso("");
-              }}
+              onClick={(event) => abrirModal(r, event.currentTarget)}
             >
               Editar região
             </button>
@@ -259,7 +206,7 @@ export default function AdminRegioes() {
         <button
           className="btn-outline"
           type="button"
-          disabled={consulta.pagina <= 1 || carregando || salvando}
+          disabled={consulta.pagina <= 1 || carregando}
           onClick={() => {
             setCarregando(true);
             setConsulta({ ...consulta, pagina: consulta.pagina - 1 });
@@ -275,9 +222,7 @@ export default function AdminRegioes() {
           className="btn-outline"
           type="button"
           disabled={
-            consulta.pagina >= lista.paginacao.totalPaginas ||
-            carregando ||
-            salvando
+            consulta.pagina >= lista.paginacao.totalPaginas || carregando
           }
           onClick={() => {
             setCarregando(true);
@@ -287,6 +232,22 @@ export default function AdminRegioes() {
           Próxima
         </button>
       </nav>
+
+      {modal && (
+        <Suspense fallback={<p role="status">Abrindo editor…</p>}>
+          <EditarRegiaoModal
+            key={modal.chave}
+            regiao={modal.regiao}
+            bloqueado={bloqueado}
+            onSalvo={aoSalvarRegiao}
+            onBloquear={(status, mensagem) => {
+              setBloqueado(true);
+              setErro(mensagem);
+            }}
+            onClose={aoFecharModal}
+          />
+        </Suspense>
+      )}
     </section>
   );
 }

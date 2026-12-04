@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  lazy,
+  Suspense,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import {
   PencilIcon,
   TrashIcon,
@@ -6,265 +13,145 @@ import {
   ArchiveBoxArrowDownIcon,
 } from "@heroicons/react/24/outline";
 import { useAuth } from "../../../hooks/useAuth";
-import ImagemAdmin from "./ImagemAdmin";
 import { useErroModal } from "../../../hooks/useErroModal";
-import {
-  extrairMensagemDeErro,
-  validarArquivoImagem,
-} from "../../../services/adminApi";
+import { extrairMensagemDeErro } from "../../../services/adminApi";
+const EditarConteudoModal = lazy(() => import("./EditarConteudoModal"));
 
 const STATUS = {
   RASCUNHO: "Rascunho",
   PUBLICADO: "Publicado",
   ARQUIVADO: "Arquivado",
 };
-const CAMPOS_EXPO = [
-  ["titulo", "Título", true, 200],
-  ["artista", "Artista", true, 200],
-  ["local", "Local", true, 250],
-  ["periodo", "Período", true, 200],
-  ["bio", "Biografia", true, 20000, "textarea"],
-  ["ctaSaibaMais", "Link para saber mais", false, 2000, "url"],
-];
-const CAMPOS_NOVIDADE = [
-  ["titulo", "Título", true, 200],
-  ["tag", "Tag", true, 100],
-  ["data", "Data", true, 10, "date"],
-  ["resumo", "Resumo", false, 2000, "textarea"],
-  ["texto", "Texto", true, 20000, "textarea"],
-  ["quando", "Quando", false, 250],
-  ["local", "Local", false, 250],
-  ["blocoDia", "Dia no bloco", false, 30],
-  ["blocoMes", "Mês no bloco", false, 30],
-  ["blocoLegenda", "Legenda do bloco", false, 150],
-  ["ctaRotulo", "Texto do botão", false, 150],
-  ["ctaUrl", "Link do botão", false, 2000, "url"],
-];
-function formularioInicial(item = {}) {
-  return {
-    ...item,
-    tipo: item.tipo || "NOTICIA",
-    blocoDia: item.bloco?.dia || "",
-    blocoMes: item.bloco?.mes || "",
-    blocoLegenda: item.bloco?.legenda || "",
-    ctaRotulo: item.cta?.rotulo || "",
-    ctaUrl: item.cta?.url || "",
-    fontes: (item.fontes ?? []).map((f) => ({ ...f })),
-    removerImagem: false,
-  };
-}
+// O formulário de criação/edição vive em ConteudoEditor.jsx (mesmo editor usado
+// no portal público por ADMIN) e é exibido por EditarConteudoModal. Esta página
+// cuida da lista, filtros, publicar/arquivar/excluir e da abertura do modal.
 export default function AdminConteudo({ tipo, api }) {
   const novidade = tipo === "novidades";
   const titulo = novidade ? "Novidades" : "Exposições";
-  const campos = novidade ? CAMPOS_NOVIDADE : CAMPOS_EXPO;
   const { usuario } = useAuth();
   const { mostrarErro } = useErroModal();
   const admin = usuario?.perfil === "ADMIN";
   const [itens, setItens] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
-  const [editando, setEditando] = useState(null);
-  const [form, setForm] = useState(formularioInicial);
-  const [arquivo, setArquivo] = useState(null);
-  const [preview, setPreview] = useState("");
-  const [formKey, setFormKey] = useState(0);
-  const [ocupado, setOcupado] = useState(false);
-  const [erroForm, setErroForm] = useState("");
+  // modal: null (fechado) ou { id, chave }. id null = novo conteúdo.
+  const [modal, setModal] = useState(null);
+  const [ocupadoAcao, setOcupadoAcao] = useState(false);
+  const [avisoSincronizacao, setAvisoSincronizacao] = useState(false);
   const [sucesso, setSucesso] = useState("");
   const [filtro, setFiltro] = useState("");
   const [busca, setBusca] = useState("");
-  const primeiroCampoRef = useRef(null);
+  const ocupado = ocupadoAcao || modal !== null;
   const acionadorRef = useRef(null);
   const buscaRef = useRef(null);
   const novoRef = useRef(null);
-  const salvarRef = useRef(null);
+  const tabelaRef = useRef(null);
   const focoPendente = useRef(null);
+  const leituraRef = useRef(0);
+  const acaoRef = useRef(false);
 
-  // Consome o pedido depois da montagem e da reabilitação dos controles.
-  // O modal de erro memoriza então um destino válido para seu próprio retorno.
+  // Depois de fechar o modal, devolve o foco ao botão Editar do registro (se
+  // ainda estiver na lista), ao acionador, à busca ou a "Novo conteúdo".
   useEffect(() => {
-    if (ocupado || !focoPendente.current) return;
-    const pedido = focoPendente.current;
+    if (modal || ocupadoAcao || !focoPendente.current) return;
+    const { id } = focoPendente.current;
     focoPendente.current = null;
-    const destinos =
-      pedido.tipo === "formulario"
-        ? [primeiroCampoRef.current]
-        : pedido.tipo === "salvar"
-          ? [salvarRef.current, primeiroCampoRef.current]
-          : [acionadorRef.current, buscaRef.current, novoRef.current];
-    destinos
-      .find(
-        (elemento) => elemento?.isConnected && !elemento.matches(":disabled"),
-      )
+    const botaoLinha = id
+      ? [
+          ...(tabelaRef.current?.querySelectorAll("[data-conteudo-id]") ?? []),
+        ].find((el) => el.dataset.conteudoId === id)
+      : null;
+    [botaoLinha, acionadorRef.current, buscaRef.current, novoRef.current]
+      .find((el) => el?.isConnected && !el.matches(":disabled"))
       ?.focus();
-    if (pedido.erro) mostrarErro(pedido.erro, { origem: titulo });
-  }, [ocupado, editando, formKey, mostrarErro, titulo]);
+  }, [modal, ocupadoAcao, itens]);
 
-  const carregar = useCallback(async () => {
-    try {
-      setItens(await api.listar());
-      setErro("");
-    } catch (error) {
-      setErro(extrairMensagemDeErro(error));
-    } finally {
-      setCarregando(false);
-    }
-  }, [api]);
+  // `silencioso`: releitura depois de gravar. A tabela permanece na tela; se a
+  // leitura falhar, a gravação já foi feita e só é oferecida nova leitura.
+  const carregar = useCallback(
+    async ({ silencioso = false } = {}) => {
+      const leitura = ++leituraRef.current;
+      try {
+        const lista = await api.listar();
+        if (leitura !== leituraRef.current) return false;
+        setItens(lista);
+        setErro("");
+        setAvisoSincronizacao(false);
+        return true;
+      } catch (error) {
+        if (leitura !== leituraRef.current) return false;
+        if (silencioso) setAvisoSincronizacao(true);
+        else setErro(extrairMensagemDeErro(error));
+        return false;
+      } finally {
+        if (leitura === leituraRef.current) setCarregando(false);
+      }
+    },
+    [api],
+  );
   useEffect(() => {
-    let ativo = true;
+    const controle = leituraRef;
+    const leitura = ++leituraRef.current;
     api.listar().then(
       (lista) => {
-        if (ativo) {
+        if (leitura === leituraRef.current) {
           setItens(lista);
           setErro("");
           setCarregando(false);
         }
       },
       (error) => {
-        if (ativo) {
+        if (leitura === leituraRef.current) {
           setErro(extrairMensagemDeErro(error));
           setCarregando(false);
         }
       },
     );
     return () => {
-      ativo = false;
+      controle.current++;
     };
   }, [api]);
-  useEffect(
-    () => () => {
-      if (preview) URL.revokeObjectURL(preview);
-    },
-    [preview],
-  );
 
-  const alterar = (nome, valor) =>
-    setForm((anterior) => ({ ...anterior, [nome]: valor }));
-  function abrir(item, acionador) {
-    if (acionador) acionadorRef.current = acionador;
-    focoPendente.current = { tipo: "formulario" };
-    setFormKey((key) => key + 1);
-    setForm(formularioInicial(item));
-    setEditando(item?.id || "novo");
-    setArquivo(null);
-    setPreview("");
-    setErroForm("");
-    setSucesso("");
-  }
-  function fechar() {
-    focoPendente.current = { tipo: "retorno" };
-    setEditando(null);
-    setArquivo(null);
-    setPreview("");
-  }
-  async function editar(id, acionador) {
+  function abrirModal(id, acionador) {
+    if (modal) return;
     acionadorRef.current = acionador;
-    setOcupado(true);
-    try {
-      abrir(await api.detalhe(id));
-    } catch (error) {
-      focoPendente.current = { tipo: "retorno", erro: error };
-    } finally {
-      setOcupado(false);
-    }
-  }
-  function selecionarImagem(event) {
-    const nova = event.target.files?.[0] || null;
-    const problema = nova && validarArquivoImagem(nova);
-    if (problema) {
-      setErroForm(problema);
-      setArquivo(null);
-      setPreview("");
-      event.target.value = "";
-      return;
-    }
-    setArquivo(nova);
-    setPreview(nova ? URL.createObjectURL(nova) : "");
-    setErroForm("");
-    if (nova) alterar("removerImagem", false);
-  }
-  async function salvar(event) {
-    event.preventDefault();
-    if (!novidade && editando === "novo" && !arquivo) {
-      setErroForm("Envie a imagem da exposição.");
-      return;
-    }
-    if (
-      novidade &&
-      Boolean(form.ctaRotulo?.trim()) !== Boolean(form.ctaUrl?.trim())
-    ) {
-      setErroForm("Preencha o texto e o link do botão juntos.");
-      return;
-    }
-    setOcupado(true);
-    setErroForm("");
     setSucesso("");
-    const dados = Object.fromEntries(
-      campos
-        .filter(
-          ([nome]) =>
-            (!nome.startsWith("bloco") && !nome.startsWith("cta")) ||
-            nome === "ctaSaibaMais",
-        )
-        .map(([nome]) => [nome, (form[nome] || "").trim()]),
-    );
-    if (novidade) {
-      Object.assign(dados, {
-        tipo: form.tipo,
-        bloco: {
-          dia: form.blocoDia.trim(),
-          mes: form.blocoMes.trim(),
-          legenda: form.blocoLegenda.trim(),
-        },
-        cta: form.ctaUrl?.trim()
-          ? { rotulo: form.ctaRotulo.trim(), url: form.ctaUrl.trim() }
-          : null,
-        fontes: form.fontes.map((fonte) => ({
-          veiculo: fonte.veiculo.trim(),
-          assunto: (fonte.assunto || "").trim(),
-          url: fonte.url.trim(),
-        })),
-        ...(form.removerImagem && editando !== "novo" && { imagemUrl: null }),
-      });
-    }
-    try {
-      if (editando === "novo") await api.criar(dados, arquivo);
-      else await api.atualizar(editando, dados, arquivo);
-      fechar();
-      setSucesso("Conteúdo salvo.");
-      await carregar();
-    } catch (error) {
-      setErroForm(extrairMensagemDeErro(error));
-      focoPendente.current = { tipo: "salvar", erro: error };
-    } finally {
-      setOcupado(false);
-    }
+    setModal({ id, chave: Date.now() });
+  }
+
+  // Gravação confirmada: só aqui a lista é relida.
+  async function aoSalvar({ id }) {
+    setSucesso("Conteúdo salvo.");
+    focoPendente.current = { id };
+    await carregar({ silencioso: true });
+  }
+
+  function aoFechar({ salvo } = {}) {
+    if (!salvo) focoPendente.current = { id: modal?.id ?? null };
+    setModal(null);
   }
   async function executar(acao, item) {
+    if (acaoRef.current) return;
     if (
       !window.confirm(
         `${{ publicar: "Publicar", arquivar: "Arquivar", excluir: "Excluir definitivamente" }[acao]} “${item.titulo}”?`,
       )
     )
       return;
-    setOcupado(true);
+    acaoRef.current = true;
+    setOcupadoAcao(true);
     setSucesso("");
     try {
       await api[acao](item.id);
-      if (editando === item.id) {
-        setEditando(null);
-        setArquivo(null);
-        setPreview("");
-      }
       setSucesso("Operação concluída.");
-      await carregar();
+      await carregar({ silencioso: true });
     } catch (error) {
       mostrarErro(error, { origem: titulo });
     } finally {
-      setOcupado(false);
+      acaoRef.current = false;
+      setOcupadoAcao(false);
     }
   }
-  const imagem = arquivo ? preview : form.removerImagem ? "" : form.imagemUrl;
   const visiveis = itens.filter(
     (item) =>
       (!filtro || item.status === filtro) &&
@@ -282,190 +169,25 @@ export default function AdminConteudo({ tipo, api }) {
           className="btn-solid"
           type="button"
           disabled={ocupado}
-          onClick={(event) => abrir(undefined, event.currentTarget)}
+          onClick={(event) => abrirModal(null, event.currentTarget)}
         >
           Novo conteúdo
         </button>
       </div>
       {sucesso && <p role="status">{sucesso}</p>}
-      {editando && (
-        <form className="admin-form admin-conteudo-form" onSubmit={salvar}>
-          <h2>{editando === "novo" ? "Novo conteúdo" : "Editar conteúdo"}</h2>
-          <fieldset disabled={ocupado} style={{ border: 0, padding: 0 }}>
-            <div className="admin-form-grid">
-              {novidade && (
-                <label>
-                  Tipo
-                  <select
-                    ref={primeiroCampoRef}
-                    value={form.tipo}
-                    onChange={(e) => alterar("tipo", e.target.value)}
-                  >
-                    <option value="NOTICIA">Notícia</option>
-                    <option value="EVENTO">Evento</option>
-                  </select>
-                </label>
-              )}
-              {campos.map(
-                ([nome, rotulo, obrigatorio, max, tipoCampo = "text"]) => (
-                  <label
-                    key={nome}
-                    className={
-                      tipoCampo === "textarea" ? "admin-form-col-2" : ""
-                    }
-                  >
-                    {rotulo}
-                    {tipoCampo === "textarea" ? (
-                      <textarea
-                        rows={4}
-                        required={
-                          obrigatorio ||
-                          (nome === "resumo" && form.tipo === "NOTICIA")
-                        }
-                        maxLength={max}
-                        value={form[nome] || ""}
-                        onChange={(e) => alterar(nome, e.target.value)}
-                      />
-                    ) : (
-                      <input
-                        ref={
-                          !novidade && nome === "titulo"
-                            ? primeiroCampoRef
-                            : undefined
-                        }
-                        type={tipoCampo}
-                        required={obrigatorio}
-                        maxLength={max}
-                        value={form[nome] || ""}
-                        onChange={(e) => alterar(nome, e.target.value)}
-                      />
-                    )}
-                  </label>
-                ),
-              )}
-              <label className="admin-form-col-2">
-                Imagem{" "}
-                {!novidade && editando === "novo"
-                  ? "(obrigatória)"
-                  : "(opcional)"}
-                <input
-                  key={formKey}
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp,image/gif"
-                  onChange={selecionarImagem}
-                  required={!novidade && editando === "novo"}
-                />
-              </label>
-              {imagem && (
-                <div className="admin-form-col-2">
-                  <ImagemAdmin
-                    src={imagem}
-                    alt="Prévia da imagem"
-                    style={{
-                      maxWidth: "100%",
-                      width: 280,
-                      maxHeight: 220,
-                      objectFit: "contain",
-                    }}
-                  />
-                </div>
-              )}
-              {novidade && form.imagemUrl && !arquivo && (
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={form.removerImagem}
-                    onChange={(e) => alterar("removerImagem", e.target.checked)}
-                  />{" "}
-                  Remover imagem atual
-                </label>
-              )}
-              {novidade && (
-                <div className="admin-form-col-2">
-                  <h3>Fontes</h3>
-                  {form.fontes.map((fonte, index) => (
-                    <div className="admin-form-grid" key={index}>
-                      {[
-                        ["veiculo", "Veículo"],
-                        ["assunto", "Assunto"],
-                        ["url", "URL"],
-                      ].map(([nome, label]) => (
-                        <label key={nome}>
-                          {label}
-                          <input
-                            type={nome === "url" ? "url" : "text"}
-                            required={nome !== "assunto"}
-                            maxLength={
-                              nome === "veiculo"
-                                ? 200
-                                : nome === "assunto"
-                                  ? 500
-                                  : 2000
-                            }
-                            value={fonte[nome] || ""}
-                            onChange={(e) =>
-                              alterar(
-                                "fontes",
-                                form.fontes.map((f, i) =>
-                                  i === index
-                                    ? { ...f, [nome]: e.target.value }
-                                    : f,
-                                ),
-                              )
-                            }
-                          />
-                        </label>
-                      ))}
-                      <button
-                        className="btn-outline"
-                        type="button"
-                        onClick={() =>
-                          alterar(
-                            "fontes",
-                            form.fontes.filter((_, i) => i !== index),
-                          )
-                        }
-                      >
-                        Remover fonte
-                      </button>
-                    </div>
-                  ))}
-                  <button
-                    className="btn-outline"
-                    type="button"
-                    disabled={form.fontes.length >= 50}
-                    onClick={() =>
-                      alterar("fontes", [
-                        ...form.fontes,
-                        { veiculo: "", assunto: "", url: "" },
-                      ])
-                    }
-                  >
-                    Adicionar fonte
-                  </button>
-                </div>
-              )}
-            </div>
-          </fieldset>
-          {erroForm && (
-            <p className="admin-form-erro" role="alert">
-              {erroForm}
-            </p>
-          )}
-          <div className="admin-form-acoes">
-            <button ref={salvarRef} className="btn-solid" disabled={ocupado}>
-              {ocupado ? "Salvando…" : "Salvar"}
-            </button>
-            <button
-              className="btn-outline"
-              type="button"
-              disabled={ocupado}
-              onClick={fechar}
-            >
-              Cancelar
-            </button>
-          </div>
-        </form>
+      {avisoSincronizacao && (
+        <div role="alert">
+          <p>
+            A alteração foi gravada, mas não foi possível atualizar a lista.
+          </p>
+          <button
+            type="button"
+            className="btn-outline"
+            onClick={() => carregar({ silencioso: true })}
+          >
+            Atualizar lista
+          </button>
+        </div>
       )}
       <div className="admin-form admin-form-grid">
         <label>
@@ -500,7 +222,7 @@ export default function AdminConteudo({ tipo, api }) {
       ) : !visiveis.length ? (
         <p className="empty-state">Nenhum conteúdo encontrado.</p>
       ) : (
-        <div style={{ overflowX: "auto" }}>
+        <div style={{ overflowX: "auto" }} ref={tabelaRef}>
           <table className="admin-table admin-table--cards">
             <thead>
               <tr>
@@ -525,11 +247,12 @@ export default function AdminConteudo({ tipo, api }) {
                       {(admin || item.status === "RASCUNHO") && (
                         <button
                           type="button"
+                          data-conteudo-id={item.id}
                           disabled={ocupado}
                           title="Editar"
                           aria-label={`Editar ${item.titulo}`}
                           onClick={(event) =>
-                            editar(item.id, event.currentTarget)
+                            abrirModal(item.id, event.currentTarget)
                           }
                         >
                           <PencilIcon width={18} />
@@ -573,6 +296,18 @@ export default function AdminConteudo({ tipo, api }) {
             </tbody>
           </table>
         </div>
+      )}
+      {modal && (
+        <Suspense fallback={<p role="status">Abrindo editor…</p>}>
+          <EditarConteudoModal
+            key={modal.chave}
+            tipo={tipo}
+            api={api}
+            id={modal.id}
+            onSalvo={aoSalvar}
+            onClose={aoFechar}
+          />
+        </Suspense>
       )}
     </div>
   );

@@ -1,0 +1,79 @@
+/* Controle contextual de edição no portal público (visível só para ADMIN).
+   Tokens do site (BRANDING.md); nenhuma regra global é alterada. */
+.edicao-publica {
+  display: flex;
+  margin: 6px 0 0;
+}
+
+.edicao-publica-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 14px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--navy);
+  background: transparent;
+  border: 1px dashed #aab1c0;
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.edicao-publica-btn:hover {
+  background: #fff;
+  border-color: var(--navy);
+  border-style: solid;
+}
+
+.edicao-publica-btn:focus-visible {
+  outline: 3px solid var(--navy);
+  outline-offset: 2px;
+}
+
+.edicao-publica-aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 0 0 16px;
+  padding: 10px 14px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: var(--ink);
+  background: #fff;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--blue);
+  border-radius: 10px;
+}
+
+.edicao-publica-aviso p {
+  margin: 0;
+}
+
+.edicao-publica-aviso--alerta {
+  border-left-color: var(--orange);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .edicao-publica-btn {
+    transition: none;
+  }
+}
+
+/* Na agenda, o botão fica abaixo do link do evento, alinhado à esquerda. */
+.edicao-publica--agenda {
+  margin: -6px 0 10px;
+}
+
+/* Contêiner usado só como destino programático de foco (tabIndex -1). */
+.detalhes-conteudo[data-edicao-foco]:focus {
+  outline: none;
+}

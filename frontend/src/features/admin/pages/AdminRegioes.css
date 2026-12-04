@@ -73,20 +73,12 @@
   gap: 0.8rem;
   margin: 1rem 0;
 }
-.admin-regioes-campos {
-  display: grid;
-  gap: 1rem;
-  min-width: 0;
-  border: 0;
-  padding: 0;
-}
 .admin-regioes label {
   display: grid;
   gap: 0.4rem;
   min-width: 0;
 }
-.admin-regioes input:not([type="checkbox"]),
-.admin-regioes textarea {
+.admin-regioes input:not([type="checkbox"]) {
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
@@ -110,24 +102,10 @@
   border-color: var(--navy);
   background: #fff;
 }
-.admin-regioes .admin-form {
-  padding: 1rem;
-  box-shadow: none;
-}
-.admin-regioes-campos > button {
-  justify-self: start;
-  margin-bottom: 0.75rem;
-}
-.admin-regioes .admin-regioes-check {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 0.5rem;
-}
 .admin-regioes button {
   white-space: normal;
 }
-.admin-regioes :is(button, input, textarea):focus-visible {
+.admin-regioes :is(button, input):focus-visible {
   outline: 3px solid var(--navy);
   outline-offset: 3px;
 }

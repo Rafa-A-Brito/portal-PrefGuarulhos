@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   PlusIcon,
   ShieldCheckIcon,
@@ -6,16 +6,17 @@ import {
 } from "@heroicons/react/24/outline";
 import { useErroModal } from "../../../hooks/useErroModal";
 import { useAuth } from "../../../hooks/useAuth";
-import ForcaSenha from "../components/ForcaSenha";
+const EditarUsuarioModal = lazy(
+  () => import("../components/EditarUsuarioModal"),
+);
 import * as adminApi from "../../../services/adminApi";
 
-const FORMULARIO_VAZIO = { nome: "", email: "", password: "", role: "EDITOR" };
 const ROTULO_PERFIL = { ADMIN: "Administrador", EDITOR: "Editor" };
 const LIMITE = 20;
 
 export default function AdminUsuarios() {
   const { mostrarErro } = useErroModal();
-  const { usuario, atualizarUsuario } = useAuth();
+  const { usuario } = useAuth();
   const [usuarios, setUsuarios] = useState([]);
   const [paginacao, setPaginacao] = useState(null);
   const [pagina, setPagina] = useState(1);
@@ -23,34 +24,44 @@ export default function AdminUsuarios() {
   const [filtros, setFiltros] = useState({ busca: "", role: "", ativo: "" });
   const [revisao, setRevisao] = useState(0);
   const [carregando, setCarregando] = useState(true);
+  const [atualizando, setAtualizando] = useState(false);
   const [erroLista, setErroLista] = useState(null);
-  const [aberto, setAberto] = useState(false);
-  const [editando, setEditando] = useState(null);
-  const [abrindo, setAbrindo] = useState(false);
-  const [formulario, setFormulario] = useState(FORMULARIO_VAZIO);
-  const [erroFormulario, setErroFormulario] = useState(null);
-  const [salvando, setSalvando] = useState(false);
+  const [avisoSincronizacao, setAvisoSincronizacao] = useState(false);
+  const [sucesso, setSucesso] = useState("");
+  // modal: null (fechado) ou { usuarioId, chave }. usuarioId null = novo.
+  const [modal, setModal] = useState(null);
   const [alterandoStatus, setAlterandoStatus] = useState(null);
-  const ocupado = salvando || abrindo || alterandoStatus !== null;
-  const propriaConta = editando?.id === usuario?.id;
-  const nomeRef = useRef(null);
+  const ocupado = alterandoStatus !== null || modal !== null;
   const acionadorRef = useRef(null);
   const focoPendente = useRef(null);
+  const silenciosoRef = useRef(false);
+  const tabelaRef = useRef(null);
+  const novoRef = useRef(null);
+  const buscaRef = useRef(null);
+  const statusRef = useRef(false);
 
+  // Depois de fechar o modal e terminar a releitura, devolve o foco ao botão
+  // Editar da conta (se ainda existir na lista), ao acionador, a "Novo
+  // usuário" ou à busca.
   useEffect(() => {
-    if (abrindo || !focoPendente.current) return;
-    const pedido = focoPendente.current;
+    if (modal || carregando || atualizando || !focoPendente.current) return;
+    const { id } = focoPendente.current;
     focoPendente.current = null;
-    const alvo =
-      pedido.tipo === "formulario" ? nomeRef.current : acionadorRef.current;
-    if (alvo?.isConnected && !alvo.disabled) alvo.focus();
-    // O modal existente memoriza o acionador já reabilitado para devolver o foco.
-    if (pedido.erro)
-      mostrarErro(pedido.erro, { origem: "AdminUsuarios › editar" });
-  }, [aberto, abrindo, editando, mostrarErro]);
+    const botaoLinha = id
+      ? [
+          ...(tabelaRef.current?.querySelectorAll("[data-usuario-id]") ?? []),
+        ].find((el) => el.dataset.usuarioId === id)
+      : null;
+    [botaoLinha, acionadorRef.current, novoRef.current, buscaRef.current]
+      .find((el) => el?.isConnected && !el.disabled)
+      ?.focus();
+  }, [modal, carregando, atualizando, usuarios]);
 
   useEffect(() => {
     const controller = new AbortController();
+    // Releitura silenciosa (depois de gravar): a tabela permanece na tela.
+    const silencioso = silenciosoRef.current;
+    silenciosoRef.current = false;
     const params = { pagina, limite: LIMITE };
     for (const [campo, valor] of Object.entries(filtros)) {
       if (valor !== "") params[campo] = valor;
@@ -61,25 +72,39 @@ export default function AdminUsuarios() {
         if (controller.signal.aborted) return;
         // Um filtro/status alterado pode remover o último item desta página.
         if (pagina > Math.max(1, data.paginacao.totalPaginas)) {
+          silenciosoRef.current = silencioso;
           setPagina(Math.max(1, data.paginacao.totalPaginas));
           return;
         }
         setUsuarios(data.itens);
         setPaginacao(data.paginacao);
         setErroLista(null);
+        setAvisoSincronizacao(false);
         setCarregando(false);
+        setAtualizando(false);
       })
       .catch((err) => {
         if (controller.signal.aborted) return;
-        setErroLista(adminApi.extrairMensagemDeErro(err));
+        if (silencioso) {
+          // A gravação já ocorreu: mantém a lista e oferece só nova leitura.
+          setAvisoSincronizacao(true);
+        } else {
+          setErroLista(adminApi.extrairMensagemDeErro(err));
+        }
         setCarregando(false);
+        setAtualizando(false);
       });
     return () => controller.abort();
   }, [filtros, pagina, revisao]);
 
-  function recarregar() {
-    setCarregando(true);
-    setErroLista(null);
+  function recarregar({ silencioso = false } = {}) {
+    if (silencioso) {
+      silenciosoRef.current = true;
+      setAtualizando(true);
+    } else {
+      setCarregando(true);
+      setErroLista(null);
+    }
     setRevisao((atual) => atual + 1);
   }
 
@@ -95,85 +120,28 @@ export default function AdminUsuarios() {
     setPagina(nova);
   }
 
-  function abrir(event) {
-    acionadorRef.current = event.currentTarget;
-    focoPendente.current = { tipo: "formulario" };
-    nomeRef.current?.focus();
-    setEditando(null);
-    setFormulario(FORMULARIO_VAZIO);
-    setErroFormulario(null);
-    setAberto(true);
-  }
-
-  async function editar(id, acionador) {
+  function abrirModal(usuarioId, acionador) {
+    if (modal) return;
     acionadorRef.current = acionador;
-    setAbrindo(true);
-    try {
-      const atual = await adminApi.buscarUsuario(id);
-      setEditando(atual);
-      setFormulario({ nome: atual.nome, email: atual.email, role: atual.role });
-      setErroFormulario(null);
-      focoPendente.current = { tipo: "formulario" };
-      setAberto(true);
-    } catch (err) {
-      focoPendente.current = { tipo: "retorno", erro: err };
-    } finally {
-      setAbrindo(false);
-    }
+    setSucesso("");
+    setModal({ usuarioId, chave: Date.now() });
   }
 
-  function fechar() {
-    focoPendente.current = { tipo: "retorno" };
-    setAberto(false);
-    setEditando(null);
-    setFormulario(FORMULARIO_VAZIO);
-    setErroFormulario(null);
+  // Gravação confirmada: só aqui a lista é relida. Falha da releitura nunca
+  // repete a escrita; mostra aviso e oferece apenas nova leitura.
+  function aoSalvarUsuario({ criado, dados }) {
+    setSucesso(criado ? "Usuário criado." : "Usuário atualizado.");
+    focoPendente.current = { id: dados?.id ?? modal?.usuarioId ?? null };
+    recarregar({ silencioso: true });
   }
 
-  async function salvar(event) {
-    event.preventDefault();
-    setErroFormulario(null);
-    if (!editando && Array.from(formulario.password).length < 12) {
-      setErroFormulario("A senha deve ter pelo menos 12 caracteres.");
-      return;
-    }
-    if (
-      !editando &&
-      new TextEncoder().encode(formulario.password).length > 72
-    ) {
-      setErroFormulario("A senha deve ter no máximo 72 bytes.");
-      return;
-    }
-    setSalvando(true);
-    try {
-      const dados = {
-        nome: formulario.nome.trim(),
-        email: formulario.email.trim(),
-        role: formulario.role,
-      };
-      if (editando) {
-        const atualizado = await adminApi.atualizarUsuario(editando.id, dados);
-        if (atualizado.id === usuario?.id) atualizarUsuario(atualizado);
-      } else {
-        await adminApi.criarUsuario({
-          ...dados,
-          password: formulario.password,
-        });
-      }
-      fechar();
-      recarregar();
-    } catch (err) {
-      if ([400, 409].includes(err.response?.status)) {
-        setErroFormulario(adminApi.extrairMensagemDeErro(err));
-      } else {
-        mostrarErro(err, { origem: "AdminUsuarios › salvar" });
-      }
-    } finally {
-      setSalvando(false);
-    }
+  function aoFecharModal({ salvo } = {}) {
+    if (!salvo) focoPendente.current = { id: modal?.usuarioId ?? null };
+    setModal(null);
   }
 
   async function alterarStatus(conta) {
+    if (statusRef.current) return;
     if (conta.id === usuario?.id && conta.ativo) return;
     if (
       conta.ativo &&
@@ -182,13 +150,17 @@ export default function AdminUsuarios() {
       )
     )
       return;
+    statusRef.current = true;
     setAlterandoStatus(conta.id);
+    setSucesso("");
     try {
       await adminApi.alterarStatusUsuario(conta.id, !conta.ativo);
-      recarregar();
+      setSucesso("Situação do usuário atualizada.");
+      recarregar({ silencioso: true });
     } catch (err) {
       mostrarErro(err, { origem: "AdminUsuarios › alterar status" });
     } finally {
+      statusRef.current = false;
       setAlterandoStatus(null);
     }
   }
@@ -203,114 +175,27 @@ export default function AdminUsuarios() {
         <button
           type="button"
           className="btn-solid"
-          onClick={abrir}
+          ref={novoRef}
+          onClick={(event) => abrirModal(null, event.currentTarget)}
           disabled={ocupado}
         >
           <PlusIcon width={16} height={16} /> Novo usuário
         </button>
       </div>
-      {aberto && (
-        <form className="admin-form" onSubmit={salvar}>
-          <h2>{editando ? "Editar usuário" : "Novo usuário"}</h2>
-          <fieldset className="admin-usuarios-campos" disabled={ocupado}>
-            <div className="admin-form-grid">
-              <label>
-                Nome
-                <input
-                  ref={nomeRef}
-                  required
-                  maxLength={100}
-                  autoComplete="off"
-                  value={formulario.nome}
-                  onChange={(e) =>
-                    setFormulario((f) => ({ ...f, nome: e.target.value }))
-                  }
-                />
-              </label>
-              <label>
-                E-mail
-                <input
-                  type="email"
-                  required
-                  maxLength={254}
-                  autoComplete="off"
-                  value={formulario.email}
-                  onChange={(e) =>
-                    setFormulario((f) => ({ ...f, email: e.target.value }))
-                  }
-                />
-              </label>
-              {!editando && (
-                <div>
-                  <label>
-                    Senha
-                    <input
-                      type="password"
-                      required
-                      autoComplete="new-password"
-                      placeholder="Mínimo de 12 caracteres"
-                      aria-describedby="forca-senha-usuario"
-                      value={formulario.password}
-                      onChange={(e) =>
-                        setFormulario((f) => ({
-                          ...f,
-                          password: e.target.value,
-                        }))
-                      }
-                    />
-                  </label>
-                  <ForcaSenha
-                    senha={formulario.password}
-                    id="forca-senha-usuario"
-                  />
-                </div>
-              )}
-              <label>
-                Perfil
-                <select
-                  value={formulario.role}
-                  disabled={propriaConta}
-                  aria-describedby={
-                    propriaConta ? "aviso-proprio-perfil" : undefined
-                  }
-                  onChange={(e) =>
-                    setFormulario((f) => ({ ...f, role: e.target.value }))
-                  }
-                >
-                  <option value="EDITOR">Editor (edita rascunhos)</option>
-                  <option value="ADMIN">Administrador (acesso total)</option>
-                </select>
-              </label>
-            </div>
-          </fieldset>
-          {propriaConta && (
-            <p id="aviso-proprio-perfil">
-              Você não pode rebaixar o perfil da própria conta.
-            </p>
-          )}
-          {erroFormulario && (
-            <p className="admin-form-erro" role="alert">
-              {erroFormulario}
-            </p>
-          )}
-          <div className="admin-form-acoes">
-            <button type="submit" className="btn-solid" disabled={ocupado}>
-              {salvando
-                ? "Salvando..."
-                : editando
-                  ? "Salvar alterações"
-                  : "Criar usuário"}
-            </button>
-            <button
-              type="button"
-              className="btn-outline"
-              disabled={ocupado}
-              onClick={fechar}
-            >
-              Cancelar
-            </button>
-          </div>
-        </form>
+      {sucesso && <p role="status">{sucesso}</p>}
+      {avisoSincronizacao && (
+        <div role="alert">
+          <p>
+            A alteração foi gravada, mas não foi possível atualizar a lista.
+          </p>
+          <button
+            type="button"
+            className="btn-outline"
+            onClick={() => recarregar({ silencioso: true })}
+          >
+            Atualizar lista
+          </button>
+        </div>
       )}
       <form
         className="admin-form"
@@ -324,6 +209,7 @@ export default function AdminUsuarios() {
           <label>
             Buscar por nome ou e-mail
             <input
+              ref={buscaRef}
               type="search"
               maxLength={254}
               value={busca}
@@ -359,7 +245,6 @@ export default function AdminUsuarios() {
           </button>
         </div>
       </form>
-      {abrindo && <p role="status">Carregando dados do usuário...</p>}
       {carregando ? (
         <p role="status">Carregando usuários...</p>
       ) : erroLista ? (
@@ -373,7 +258,7 @@ export default function AdminUsuarios() {
         <p className="empty-state">Nenhum usuário encontrado.</p>
       ) : (
         <>
-          <div className="admin-usuarios-tabela">
+          <div className="admin-usuarios-tabela" ref={tabelaRef}>
             <table className="admin-table">
               <thead>
                 <tr>
@@ -416,9 +301,10 @@ export default function AdminUsuarios() {
                         <button
                           type="button"
                           className="btn-outline"
+                          data-usuario-id={conta.id}
                           disabled={ocupado}
                           onClick={(event) =>
-                            editar(conta.id, event.currentTarget)
+                            abrirModal(conta.id, event.currentTarget)
                           }
                           aria-label={`Editar ${conta.nome}`}
                         >
@@ -475,6 +361,16 @@ export default function AdminUsuarios() {
             </button>
           </nav>
         </>
+      )}
+      {modal && (
+        <Suspense fallback={<p role="status">Abrindo editor…</p>}>
+          <EditarUsuarioModal
+            key={modal.chave}
+            usuarioId={modal.usuarioId}
+            onSalvo={aoSalvarUsuario}
+            onClose={aoFecharModal}
+          />
+        </Suspense>
       )}
     </div>
   );

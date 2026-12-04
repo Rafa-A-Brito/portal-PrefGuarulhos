@@ -46,7 +46,7 @@
   --fb-sugestao: #3f69a6;
   --fb-problema: #af7016;
   max-width: 780px;
-  margin-inline: 0;
+  margin-inline: auto;
   min-width: 0;
   overflow-wrap: anywhere;
   line-height: 1.65;

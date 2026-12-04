@@ -1,0 +1,67 @@
+/* Particularidades do editor de conteúdo; o restante vem de EditorModal.css */
+.editor-modal .conteudo-campos {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.editor-modal .conteudo-legend-oculta {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.editor-modal .conteudo-previa {
+  display: flex;
+  padding: 10px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.editor-modal .conteudo-previa img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 8px;
+}
+
+.editor-modal .conteudo-fontes-qtd {
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.editor-modal .conteudo-fonte {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.editor-modal .conteudo-fonte .editor-grid {
+  margin: 0;
+}
+
+.editor-modal .conteudo-fonte-remover,
+.editor-modal .conteudo-secao-fontes > .btn-outline {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  justify-self: start;
+}
+
+.editor-modal .conteudo-form section > .btn-outline {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

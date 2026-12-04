@@ -14,6 +14,11 @@ import { listarExposicoes, listarNovidades } from "../../services/conteudoApi";
 import { useConteudoPublico } from "../../hooks/useConteudoPublico";
 import EstadoConteudo from "../../components/EstadoConteudo";
 import ImagemPatrimonio from "../../components/ImagemPatrimonio";
+import {
+  AvisoEdicaoConteudo,
+  BotaoEditarConteudo,
+  EdicaoConteudoPublicaProvider,
+} from "../../components/EdicaoConteudoPublico/EdicaoConteudoPublico";
 
 const ROTA_DETALHES = "/conheca-mais/detalhes";
 const EMAIL_CULTURA = "cultura@guarulhos.sp.gov.br";
@@ -132,7 +137,7 @@ export default function ConhecaMais() {
     },
   ];
 
-  return (
+  const conteudo = (
     <div className="conheca-mais">
       <div className="page-hero cm-hero">
         <span className="cm-eyebrow">Cultura em Guarulhos</span>
@@ -161,7 +166,9 @@ export default function ConhecaMais() {
           <div className="section-head">
             <div>
               <span className="cm-eyebrow">Notícias e agenda</span>
-              <h2 tabIndex={-1}>Novidades</h2>
+              <h2 tabIndex={-1} data-edicao-foco="novidades">
+                Novidades
+              </h2>
               <p className="sub">
                 Notícias recentes e a agenda de eventos nos patrimônios e nas
                 comunidades de Guarulhos.
@@ -170,6 +177,7 @@ export default function ConhecaMais() {
           </div>
 
           <EstadoConteudo estado={novidades} nome="novidades" />
+          <AvisoEdicaoConteudo recurso="novidades" />
           <div className="noticias">
             <div className="noticias-main">
               <div className="noticias-top">
@@ -187,6 +195,11 @@ export default function ConhecaMais() {
                       <h3>{n.titulo}</h3>
                       <p>{n.resumo}</p>
                       <NoticiaLink noticia={n} />
+                      <BotaoEditarConteudo
+                        recurso="novidades"
+                        item={n}
+                        foco="novidades"
+                      />
                     </div>
                   </article>
                 ))}
@@ -206,6 +219,11 @@ export default function ConhecaMais() {
                       <h3>{n.titulo}</h3>
                       <p>{n.resumo}</p>
                       <NoticiaLink noticia={n} />
+                      <BotaoEditarConteudo
+                        recurso="novidades"
+                        item={n}
+                        foco="novidades"
+                      />
                     </div>
                   </article>
                 ))}
@@ -217,7 +235,9 @@ export default function ConhecaMais() {
               className="noticias-side"
               aria-label="Agenda de eventos"
             >
-              <h3 tabIndex={-1}>Agenda de eventos</h3>
+              <h3 tabIndex={-1} data-edicao-foco="agenda">
+                Agenda de eventos
+              </h3>
               <ul>
                 {eventos.map((e) => (
                   <li key={e.id}>
@@ -231,6 +251,12 @@ export default function ConhecaMais() {
                         <span className="noticia-data">{e.tag}</span>
                       </div>
                     </Link>
+                    <BotaoEditarConteudo
+                      recurso="novidades"
+                      item={e}
+                      foco="agenda"
+                      className="edicao-publica--agenda"
+                    />
                   </li>
                 ))}
               </ul>
@@ -257,7 +283,9 @@ export default function ConhecaMais() {
           <div className="section-head">
             <div>
               <span className="cm-eyebrow">Exposições e artistas</span>
-              <h2 tabIndex={-1}>Exposições e artistas em destaque</h2>
+              <h2 tabIndex={-1} data-edicao-foco="exposicoes">
+                Exposições e artistas em destaque
+              </h2>
               <p className="sub">
                 Mostras em cartaz e artistas locais apoiados pela política
                 cultural do município.
@@ -266,6 +294,7 @@ export default function ConhecaMais() {
           </div>
 
           <EstadoConteudo estado={exposicoesEstado} nome="exposições" />
+          <AvisoEdicaoConteudo recurso="exposicoes" />
           <div
             className={`expo-grid${exposicoes.length === 1 ? " cm-expo-grid--unica" : exposicoes.length === 2 ? " cm-expo-grid--dupla" : ""}`}
           >
@@ -296,6 +325,11 @@ export default function ConhecaMais() {
                       </a>
                     </div>
                   )}
+                  <BotaoEditarConteudo
+                    recurso="exposicoes"
+                    item={e}
+                    foco="exposicoes"
+                  />
                 </div>
               </article>
             ))}
@@ -405,5 +439,20 @@ export default function ConhecaMais() {
         </div>
       </section>
     </div>
+  );
+
+  return (
+    <EdicaoConteudoPublicaProvider
+      remover={{
+        novidades: novidades.removerItem,
+        exposicoes: exposicoesEstado.removerItem,
+      }}
+      recarregar={{
+        novidades: novidades.recarregarSilencioso,
+        exposicoes: exposicoesEstado.recarregarSilencioso,
+      }}
+    >
+      {conteudo}
+    </EdicaoConteudoPublicaProvider>
   );
 }
