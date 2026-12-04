@@ -30,12 +30,16 @@ test("segurança de login em PostgreSQL descartável", { skip: !process.env.TEST
         const value = await control.begin(address); keys.push(value.key); return value;
     }
     async function api() {
-        const child = fork(new URL("fixtures/auth_security_api.js", import.meta.url), { env: process.env, stdio: ["ignore", "ignore", "ignore", "ipc"] });
+        const child = fork(new URL("fixtures/auth_security_api.js", import.meta.url), { env: { ...process.env, TEST_LOGIN_CLOCK: String(time) }, stdio: ["ignore", "ignore", "ignore", "ipc"] });
         const [{ port }] = await once(child, "message");
         return { child, post: (address, ip, correct = false) => fetch(`http://127.0.0.1:${port}/api/auth/login`, {
             method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": ip },
             body: JSON.stringify({ email: address, password: correct ? password : "incorreta" }),
-        }), stop: async () => { child.send("stop"); await once(child, "exit"); } };
+        }), avancar: async ms => {
+            const resposta = once(child, "message");
+            child.send({ agora: time + ms });
+            assert.deepEqual((await resposta)[0], { agora: time + ms });
+        }, stop: async () => { child.send("stop"); await once(child, "exit"); } };
     }
     try {
         await t.test("IPs distintos compartilham falhas; contas distintas no mesmo IP; API reiniciada", async () => {
@@ -58,6 +62,12 @@ test("segurança de login em PostgreSQL descartável", { skip: !process.env.TEST
                 assert.equal((await server.post(another, "192.0.2.3")).status, 401);
                 await server.stop(); server = await api();
                 assert.equal((await server.post(email, "198.51.100.20", true)).status, 429);
+                // O custo de bcrypt/startup não pode consumir a janela que estamos testando.
+                // O relógio é injetado só na fixture; o estado e os locks continuam no PostgreSQL.
+                await server.avancar(1999);
+                assert.equal((await server.post(email, "198.51.100.20", true)).status, 429);
+                await server.avancar(2000);
+                assert.equal((await server.post(email, "198.51.100.20", true)).status, 200);
             } finally { await server.stop(); }
         });
         await t.test("concorrência entre instâncias, teto e bloqueados não estendem espera", async () => {

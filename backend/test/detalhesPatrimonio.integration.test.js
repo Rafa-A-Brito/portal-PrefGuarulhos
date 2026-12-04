@@ -1,32 +1,76 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
-import { integrationDatabaseAvailable } from "../scripts/assert-test-db.js";
+import pg from "pg";
+import { PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { assertTestDatabase, databaseIdentity, integrationDatabaseAvailable } from "../scripts/assert-test-db.js";
 import { createFixtureSession } from "./authSessionFixture.js";
 
 test("PostgreSQL FUNC-1B: HTTP, CRUD, concorrência, auditoria, rollback e leitura pública", {
     skip: !integrationDatabaseAvailable() && "Exige PostgreSQL exclusivo *_test.",
 }, async () => {
-    process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
-    const { default: prisma } = await import("../src/config/prisma.js");
-    const { default: app } = await import("../src/app.js");
-    const { generateToken } = await import("../src/utils/token.js");
-    const server = app.listen(0, "127.0.0.1");
-    await new Promise(resolve => server.once("listening", resolve));
-    const origin = `http://127.0.0.1:${server.address().port}/api`;
+    const e = process.env, target = assertTestDatabase();
+    assert.equal(e.SECURITY_TEST_DATABASE_EXCLUSIVE, "1");
+    assert.equal(target.hostname, "loopback"); assert.equal(target.database, "portal_test");
+    assert.equal(target.port, Number(e.TEST_POSTGRES_PORT));
+    const cluster = e.FEEDBACK_TEST_CLUSTER ?? e.METRICAS_TEST_CLUSTER;
+    assert.match(cluster ?? "", /^\d+$/, "Exige cluster de teste previamente identificado.");
+    for (const value of [e.FEEDBACK_TEST_CLUSTER, e.METRICAS_TEST_CLUSTER].filter(Boolean)) assert.equal(value, cluster);
+    const principal = new URL(e.TEST_DATABASE_URL), api = new URL(e.SECURITY_API_DATABASE_URL);
+    assert.equal(principal.username, "portal_test"); assert.equal(api.username, "portal_api");
+    assert.equal(principal.search, ""); assert.equal(api.search, "");
+    assert.deepEqual(databaseIdentity(api.href), target);
+    const controle = new pg.Client({ connectionString: principal.href });
     const key = randomUUID(), ids = [], users = [];
-    let categoria;
-    const originalTransaction = prisma.$transaction;
+    let categoria, prisma, fixture, server, originalTransaction, identidadeConfirmada = false;
     try {
-        const [identity] = await prisma.$queryRaw`SELECT current_database() banco, current_user usuario, rolsuper FROM pg_roles WHERE rolname = current_user`;
+        await controle.connect();
+        let destino;
+        try {
+            await controle.query("BEGIN READ ONLY");
+            [destino] = (await controle.query(`SELECT current_database() banco, current_user usuario,
+                system_identifier::text cluster, current_setting('server_version_num')::int versao,
+                inet_server_addr()::text servidor, inet_server_port() porta FROM pg_control_system()`)).rows;
+            assert.equal(destino.banco, target.database); assert.equal(destino.usuario, "portal_test");
+            assert.equal(destino.cluster, cluster); assert.equal(destino.porta, 5432);
+            assert.ok(destino.versao >= 170000 && destino.versao < 180000);
+        } finally { await controle.query("ROLLBACK"); }
+        // Apenas fixtures usam o administrador. O singleton dos serviços usa portal_api.
+        e.DATABASE_URL = api.href;
+        e.MOCK_DATA = "false";
+        ({ default: prisma } = await import("../src/config/prisma.js"));
+        originalTransaction = prisma.$transaction;
+        const identity = await prisma.$transaction(async tx => {
+            await tx.$executeRaw`SET TRANSACTION READ ONLY`;
+            const [row] = await tx.$queryRaw`SELECT current_database() banco, current_user usuario,
+                inet_server_addr()::text servidor, inet_server_port() porta,
+                rolsuper, rolcreatedb, rolcreaterole, rolreplication, rolbypassrls,
+                has_schema_privilege(current_user, 'public', 'CREATE') cria_schema,
+                has_database_privilege(current_user, current_database(), 'CREATE') cria_banco,
+                EXISTS (SELECT 1 FROM pg_auth_members WHERE member=pg_roles.oid) membro,
+                EXISTS (SELECT 1 FROM pg_tables WHERE schemaname='public' AND tableowner=current_user) dono
+                FROM pg_roles WHERE rolname = current_user`;
+            return row;
+        });
         assert.match(identity.banco, /_test$/); assert.equal(identity.rolsuper, false);
+        assert.equal(identity.usuario, "portal_api"); assert.equal(identity.banco, destino.banco);
+        assert.equal(identity.servidor, destino.servidor); assert.equal(identity.porta, destino.porta);
+        for (const campo of ["rolcreatedb", "rolcreaterole", "rolreplication", "rolbypassrls", "cria_schema", "cria_banco", "membro", "dono"]) assert.equal(identity[campo], false, campo);
+        identidadeConfirmada = true;
+        fixture = new PrismaClient({ adapter: new PrismaPg({ connectionString: principal.href }) });
+        const { default: app } = await import("../src/app.js");
+        const { generateToken } = await import("../src/utils/token.js");
+        server = app.listen(0, "127.0.0.1");
+        await new Promise(resolve => server.once("listening", resolve));
+        const origin = `http://127.0.0.1:${server.address().port}/api`;
         for (const role of ["ADMIN", "EDITOR"]) {
-            const user = await prisma.user.create({ data: { name: `FUNC-1B ${role}`, email: `${key}-${role}@example.test`, passwordHash: "unused", role } });
-            users.push(user); await createFixtureSession(prisma, user);
+            const user = await fixture.user.create({ data: { name: `FUNC-1B ${role}`, email: `${key}-${role}@example.test`, passwordHash: "unused", role } });
+            users.push(user); await createFixtureSession(fixture, user);
             user.token = generateToken(user.id, user.tokenVersion, user.id);
         }
         const [admin, editor] = users;
-        categoria = await prisma.categoria.create({ data: { nome: key, slug: key } });
+        categoria = await fixture.categoria.create({ data: { nome: key, slug: key } });
         async function request(route, { method = "GET", body, user = admin, expected = 200 } = {}) {
             const response = await fetch(origin + route, { method, headers: { "Content-Type": "application/json", ...(user && { Authorization: `Bearer ${user.token}` }) }, ...(body !== undefined && { body: JSON.stringify(body) }) });
             const result = await response.json();
@@ -94,12 +138,16 @@ test("PostgreSQL FUNC-1B: HTTP, CRUD, concorrência, auditoria, rollback e leitu
         await patch({ detalhesVersao: p.detalhesVersao, detalhes: [{ titulo: "Arquivado", texto: "Editável pelo admin" }] });
         console.log("FUNC-1B: conexão restrita; CRUD HTTP, 409 concorrente, rollback SQL/auditoria, ADMIN/EDITOR e GET público aprovados.");
     } finally {
-        prisma.$transaction = originalTransaction;
-        await new Promise(resolve => server.close(resolve));
+        if (prisma && originalTransaction) prisma.$transaction = originalTransaction;
+        if (server) await new Promise(resolve => server.close(resolve));
         try {
-            await prisma.patrimonio.deleteMany({ where: { id: { in: ids } } });
-            if (categoria) await prisma.categoria.delete({ where: { id: categoria.id } });
-            await prisma.user.deleteMany({ where: { id: { in: users.map(u => u.id) } } });
-        } finally { await prisma.$disconnect(); }
+            // Falha na identificação não autoriza nem mesmo escritas de limpeza.
+            if (identidadeConfirmada && fixture) {
+                await fixture.auditLog.deleteMany({ where: { userId: { in: users.map(u => u.id) } } });
+                await fixture.patrimonio.deleteMany({ where: { id: { in: ids } } });
+                if (categoria) await fixture.categoria.delete({ where: { id: categoria.id } });
+                await fixture.user.deleteMany({ where: { id: { in: users.map(u => u.id) } } });
+            }
+        } finally { await Promise.all([prisma?.$disconnect(), fixture?.$disconnect(), controle.end()]); }
     }
 });
