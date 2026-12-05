@@ -63,7 +63,8 @@ test("consulta só a seleção; ocultar, trocar por marcador, fechar e desmontar
   const controle = await screen.findByRole("switch");
   expect(buscarPatrimonioPorId).toHaveBeenCalledExactlyOnceWith("A");
   expect(controle.getAttribute("aria-checked")).toBe("true");
-  expect(vivos()).toHaveLength(1); expect(vivos()[0].opcoes.radius).toBe(123.456);
+  await waitFor(() => expect(vivos()).toHaveLength(1));
+  expect(vivos()[0].opcoes.radius).toBe(123.456);
   expect(vivos()[0].opcoes.clickable).toBe(false);
   fireEvent.click(controle); expect(vivos()).toHaveLength(0);
   expect(controle.getAttribute("aria-checked")).toBe("false");
@@ -83,6 +84,7 @@ test("consulta só a seleção; ocultar, trocar por marcador, fechar e desmontar
   fireEvent.click(screen.getByRole("button", { name: "Fechar detalhes" }));
   expect(vivos()).toHaveLength(0); expect(screen.queryByRole("switch")).toBeNull();
   selecionar("A"); await screen.findByRole("switch");
+  await waitFor(() => expect(vivos()).toHaveLength(1));
   view.unmount(); expect(vivos()).toHaveLength(0); expect(marcadores.every(m => m.map === null)).toBe(true);
 });
 
@@ -100,6 +102,7 @@ test("filtros descartam resposta pendente e remover filtro abre novo ciclo visí
   expect(screen.queryByText("10 m")).toBeNull();
   await act(async () => novo.resolve(detalhe(a, 20)));
   expect(screen.getByRole("switch").getAttribute("aria-checked")).toBe("true");
+  await waitFor(() => expect(vivos()).toHaveLength(1));
   expect(vivos()[0].opcoes.radius).toBe(20);
   fireEvent.change(campo, { target: { value: "Bem B" } });
   expect(vivos()).toHaveLength(0);
@@ -167,8 +170,10 @@ test("detalhe com coordenadas divergentes não ancora círculo no marcador antig
 
 test("perda do provedor remove a área e a recuperação restabelece o controle", async () => {
   const view = render(pagina()); selecionar("A"); await screen.findByRole("switch");
+  await waitFor(() => expect(vivos()).toHaveLength(1));
   estado.provedor = { configurado: true, pronto: false, erro: new Error("indisponível") };
   view.rerender(pagina()); expect(vivos()).toHaveLength(0); expect(screen.queryByRole("switch")).toBeNull();
   estado.provedor = { configurado: true, pronto: true };
-  view.rerender(pagina()); await screen.findByRole("switch"); expect(vivos()).toHaveLength(1);
+  view.rerender(pagina()); await screen.findByRole("switch");
+  await waitFor(() => expect(vivos()).toHaveLength(1));
 });
