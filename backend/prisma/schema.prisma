@@ -527,3 +527,22 @@ model Novidade {
   @@index([updatedBy])
   @@map("novidade")
 }
+model QuotaAdministrativa {
+  chave    String   @id
+  estado   Json
+  expiraEm DateTime @map("expira_em") @db.Timestamptz(6)
+
+  @@index([expiraEm], map: "quotas_administrativas_expira_idx")
+  @@map("quotas_administrativas")
+}
+
+model ReciboAdministrativo {
+  chave        String   @id
+  conteudoHash String   @map("conteudo_hash")
+  resposta     Json
+  status       Int
+  expiraEm     DateTime @map("expira_em") @db.Timestamptz(6)
+
+  @@index([expiraEm], map: "recibos_administrativos_expira_idx")
+  @@map("recibos_administrativos")
+}

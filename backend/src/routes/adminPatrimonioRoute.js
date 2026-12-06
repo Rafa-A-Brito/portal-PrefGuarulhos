@@ -1,4 +1,4 @@
-import { Router } from "express";
+import routerAdministrativo from "./routerAdministrativo.js";
 import { createPatrimonio } from "../controllers/patrimonioController.js";
 import authenticate from "../middlewares/authenticate.js";
 import authorize from "../middlewares/authorize.js";
@@ -36,7 +36,7 @@ import { uploadImagem } from "../middlewares/uploadImage.js";
 import { upload as uploadImagemAnterior } from "../controllers/adminImageController.js";
 import descartarUploadEmFalha from "../middlewares/descartarUploadEmFalha.js";
 
-const router = Router();
+const router = routerAdministrativo();
 
 router.use(authenticate, authorize("ADMIN", "EDITOR"));
 router.post("/", validate(createPatrimonioSchema), createPatrimonio);

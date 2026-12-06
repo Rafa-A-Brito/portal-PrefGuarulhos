@@ -1,5 +1,6 @@
 import axios from "axios";
 import { CHAVE_SESSAO_MOCK } from "../context/authConstants.js";
+import { prepararEscrita, concluirEscrita, classeEscrita } from "./escritaAdministrativa.js";
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:3333/api",
@@ -111,12 +112,13 @@ api.interceptors.request.use((config) => {
     ? null
     : sessao?.token || null;
   config.idDaSessao = config.semCredenciais ? null : sessao?.sessionId || null;
-  return config;
+  return classeEscrita(config) ? prepararEscrita(config, sessao) : config;
 });
 
 api.interceptors.response.use(
-  (response) => response,
+  (response) => { concluirEscrita(response); return response; },
   async (error) => {
+    concluirEscrita(null, error);
     const config = error.config;
     if (error.response?.status !== 401 || rotaDeAutenticacao(config?.url))
       return Promise.reject(error);

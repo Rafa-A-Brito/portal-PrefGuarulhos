@@ -1,3 +1,4 @@
+import useLimiteAdministrativo from "../../../hooks/useLimiteAdministrativo.js";
 import {
   lazy,
   Suspense,
@@ -48,6 +49,8 @@ export default function AdminConteudo({ tipo, api }) {
   const tabelaRef = useRef(null);
   const focoPendente = useRef(null);
   const leituraRef = useRef(0);
+  const esperaPublicacao = useLimiteAdministrativo("publicacao");
+  const esperaExclusao = useLimiteAdministrativo("exclusao");
   const acaoRef = useRef(false);
 
   // Depois de fechar o modal, devolve o foco ao botão Editar do registro (se
@@ -131,7 +134,7 @@ export default function AdminConteudo({ tipo, api }) {
     setModal(null);
   }
   async function executar(acao, item) {
-    if (acaoRef.current) return;
+    if (acaoRef.current || (acao === "excluir" ? esperaExclusao : esperaPublicacao)) return;
     if (
       !window.confirm(
         `${{ publicar: "Publicar", arquivar: "Arquivar", excluir: "Excluir definitivamente" }[acao]} “${item.titulo}”?`,
@@ -262,7 +265,7 @@ export default function AdminConteudo({ tipo, api }) {
                         <>
                           <button
                             type="button"
-                            disabled={ocupado || item.status === "PUBLICADO"}
+                            disabled={ocupado || !!esperaPublicacao || item.status === "PUBLICADO"}
                             title="Publicar"
                             aria-label={`Publicar ${item.titulo}`}
                             onClick={() => executar("publicar", item)}
@@ -271,7 +274,7 @@ export default function AdminConteudo({ tipo, api }) {
                           </button>
                           <button
                             type="button"
-                            disabled={ocupado || item.status === "ARQUIVADO"}
+                            disabled={ocupado || !!esperaPublicacao || item.status === "ARQUIVADO"}
                             title="Arquivar"
                             aria-label={`Arquivar ${item.titulo}`}
                             onClick={() => executar("arquivar", item)}
@@ -280,7 +283,7 @@ export default function AdminConteudo({ tipo, api }) {
                           </button>
                           <button
                             type="button"
-                            disabled={ocupado}
+                            disabled={ocupado || !!esperaExclusao}
                             title="Excluir"
                             aria-label={`Excluir ${item.titulo}`}
                             onClick={() => executar("excluir", item)}

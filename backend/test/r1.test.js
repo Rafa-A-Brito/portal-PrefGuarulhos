@@ -43,6 +43,7 @@ test("R1: fonte C2 e migrations aplicadas permanecem preservadas; trilhas nao co
         "20261110130000_login_accesses",
         "20261116120000_add_status_visitacao",
         "20261118120000_add_raio_protecao_entorno",
+        "20261205120000_sec_1_quotas_recibos",
     ]);
     assert.equal(team.length, 13);
     assert.equal(team.includes("20261014010000_add_fatos_ligacoes"), false);

@@ -1,4 +1,4 @@
-import { Router } from "express";
+import routerAdministrativo from "./routerAdministrativo.js";
 import descartarUploadEmFalha from "../middlewares/descartarUploadEmFalha.js";
 import authenticate from "../middlewares/authenticate.js";
 import authorize from "../middlewares/authorize.js";
@@ -8,7 +8,7 @@ import { uploadImagem } from "../middlewares/uploadImage.js";
 import { upload, remove, update } from "../controllers/adminImageController.js";
 import { imagemParamsSchema, updateImagemSchema } from "../schemas/imagemSchema.js";
 
-const router = Router();
+const router = routerAdministrativo();
 
 router.use(authenticate, authorize("ADMIN", "EDITOR"));
 router.post(

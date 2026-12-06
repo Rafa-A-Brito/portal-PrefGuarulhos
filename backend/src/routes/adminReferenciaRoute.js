@@ -1,4 +1,4 @@
-import { Router } from "express";
+import routerAdministrativo from "./routerAdministrativo.js";
 import authenticate from "../middlewares/authenticate.js";
 import authorize from "../middlewares/authorize.js";
 import validate, { validateParams } from "../middlewares/validate.js";
@@ -8,7 +8,7 @@ import { patrimonioIdParamsSchema } from "../schemas/patrimonioSchema.js";
 import { referenciaParamsSchema, updateReferenciaSchema } from "../schemas/referenciaSchema.js";
 import { create, remove, update } from "../controllers/adminReferenciaController.js";
 
-const router = Router();
+const router = routerAdministrativo();
 router.use(authenticate, authorize("ADMIN", "EDITOR"));
 router.post(
     "/patrimonios/:id/referencias",

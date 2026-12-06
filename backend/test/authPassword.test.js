@@ -218,3 +218,8 @@ test("atualização concorrente não sobrescreve hash alterado", async (t) => {
     });
     assert.equal(result.status, 400);
 });
+
+// Quotas reais têm testes próprios; este arquivo já isola o banco de negócio.
+const { beforeEach: antesQuotaSec1 } = await import("node:test");
+const { mockQuotasAdministrativas } = await import("./quotaAdministrativaFixture.js");
+antesQuotaSec1(mockQuotasAdministrativas);

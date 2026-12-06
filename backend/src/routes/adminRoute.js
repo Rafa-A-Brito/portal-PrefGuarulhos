@@ -1,4 +1,4 @@
-import { Router } from "express";
+import routerAdministrativo from "./routerAdministrativo.js";
 import {
     createAdmin,
     listAdmins,
@@ -17,7 +17,7 @@ import {
     adminStatusSchema,
 } from "../schemas/adminSchema.js";
 
-const router = Router();
+const router = routerAdministrativo("contas");
 router.use(authenticate, authorize("ADMIN"));
 router.post("/", validate(createAdminSchema), createAdmin);
 router.get("/", validateQuery(listAdminsQuerySchema), listAdmins);

@@ -4,6 +4,7 @@ import {
   fireEvent,
   render,
   screen,
+  waitFor,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ForcaSenha from "../src/features/admin/components/ForcaSenha";
@@ -294,6 +295,7 @@ describe("força de senha", () => {
         screen.getByRole("button", { name: "Criar usuário" }).form,
       );
     });
+    await waitFor(() => expect(adapter.mock.calls.some(([config]) => config.method === "post")).toBe(true));
     const envios = adapter.mock.calls
       .map(([config]) => config)
       .filter((config) => config.method === "post");

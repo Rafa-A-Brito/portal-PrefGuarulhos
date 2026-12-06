@@ -31,7 +31,7 @@ app.set(
 app.use(securityHeaders);
 // Preflight e parser próprios devem executar antes do CORS/parser gerais.
 app.use("/api/feedback", feedbackRoutes);
-app.use(cors({ origin: env.CORS_ORIGIN, exposedHeaders: ["Retry-After", "X-Request-Id"] }));
+app.use(cors({ origin: env.CORS_ORIGIN, exposedHeaders: ["Retry-After", "X-Request-Id", "X-Operation-Class", "X-Execution-State", "Idempotency-Replayed"] }));
 // Inclui erros de validação/autenticação que não chegam aos controllers.
 app.use(["/api/auth", "/api/admin", "/api/admins"], (_req, res, next) => {
     res.setHeader("Cache-Control", "no-store");

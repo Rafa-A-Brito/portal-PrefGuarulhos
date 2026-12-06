@@ -1,7 +1,9 @@
 import busboy from "busboy";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
+import { limitesAdministrativos } from "../config/limitesAdministrativos.js";
+import { quotaIndisponivel } from "../services/quotaAdministrativaService.js";
 import BadRequestError from "../errors/BadRequestError.js";
 import BaseError from "../errors/BaseError.js";
 import { logEvent } from "../utils/logger.js";
@@ -24,11 +26,28 @@ export default function multipart({
     finalizar,
     opcional = false,
 }) {
-    return async (req, _res, next) => {
+    return async (req, res, next) => {
         const type = req.get("content-type") || "";
         if (!/^multipart\//i.test(type) && opcional) return next();
         if (!/^multipart\/form-data(?:;|$)/i.test(type)) return next(invalido());
         const maxBody = maxFileSize + overhead;
+        let lease;
+        if (req.quotaAdministrativa) {
+            res.setHeader("X-Operation-Class", "upload");
+            await req.quotaAdministrativa.admitir(req.user.id, ["upload"]);
+            // Reserva conservadora pelo teto do contrato, inclusive envio chunked.
+            lease = await req.quotaAdministrativa.reservarUpload(req.user.id, maxBody);
+            const release = () => {
+                if (!lease) return;
+                const current = lease;
+                lease = null;
+                req.quotaAdministrativa.liberarUpload(current).catch(() => {
+                    logEvent("error", "UPLOAD_QUOTA_RELEASE_FAILED", { operation: "liberar_upload" });
+                });
+            };
+            res.once("finish", release);
+            req.liberarQuotaUpload = release;
+        }
         if (Number(req.headers["content-length"]) > maxBody) {
             req.resume();
             return next(grande());
@@ -70,6 +89,8 @@ export default function multipart({
                 parser.destroy(error);
             });
         };
+        const timeout = setTimeout(() => fail(Object.assign(new BaseError("Tempo de upload excedido.", 408), { code: "UPLOAD_TIMEOUT" })), 90000);
+        timeout.unref?.();
         const count = (chunk) => {
             total += chunk.length;
             if (total > maxBody) fail(grande());
@@ -97,6 +118,10 @@ export default function multipart({
                 const config = selecionar(name, info);
                 if (failure) return;
                 await fs.mkdir(config.pasta, { recursive: true });
+                if (req.quotaAdministrativa) {
+                    const disk = await fs.statfs(config.raiz);
+                    if (disk.bavail * disk.bsize < limitesAdministrativos.SEC_UPLOAD_DISCO_LIVRE + maxBody) throw quotaIndisponivel();
+                }
                 const [root, folder] = await Promise.all([
                     fs.realpath(config.raiz),
                     fs.realpath(config.pasta),
@@ -107,6 +132,7 @@ export default function multipart({
                 const destino = path.join(config.pasta, filename);
                 let handle;
                 let size = 0;
+                const digest = createHash("sha256");
                 try {
                     // Registrar apenas após criação exclusiva bem-sucedida.
                     handle = await fs.open(destino, "wx", 0o600);
@@ -114,6 +140,7 @@ export default function multipart({
                     for await (const chunk of stream) {
                         if (failure) throw failure;
                         size += chunk.length;
+                        digest.update(chunk);
                         if (size > config.limite) throw grande();
                         // FileHandle.writeFile recebe só este chunk, nunca o corpo inteiro.
                         await handle.writeFile(chunk);
@@ -126,6 +153,7 @@ export default function multipart({
                         filename,
                         path: destino,
                         size,
+                        sha256: digest.digest("hex"),
                         mimetype: config.mime,
                         url: `${config.url}/${filename}`,
                         relativePath: `${path.basename(config.pasta)}/${filename}`,
@@ -147,6 +175,8 @@ export default function multipart({
         if (req.aborted) aborted();
         await closed;
         await Promise.all(tasks);
+        clearTimeout(timeout);
+        if (req.aborted) req.liberarQuotaUpload?.();
         req.off("data", count);
         req.off("aborted", aborted);
         req.off("error", aborted);

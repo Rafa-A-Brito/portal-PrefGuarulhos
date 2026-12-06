@@ -1,3 +1,4 @@
+import useLimiteAdministrativo from "../../../hooks/useLimiteAdministrativo.js";
 import { useRef, useState } from "react";
 import { useAuth } from "../../../hooks/useAuth";
 import {
@@ -15,11 +16,12 @@ export default function AdminSenha() {
   const [confirmacao, setConfirmacao] = useState("");
   const [erro, setErro] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const espera = useLimiteAdministrativo("senha");
   const pendente = useRef(false);
 
   async function salvar(event) {
     event.preventDefault();
-    if (pendente.current) return;
+    if (pendente.current || espera) return;
     if (!avaliarForcaSenha(novaSenha).atendeLimites) {
       setErro(
         "A nova senha deve ter pelo menos 12 caracteres e no máximo 72 bytes UTF-8.",
@@ -105,7 +107,7 @@ export default function AdminSenha() {
           </p>
         )}
         <div className="admin-form-acoes">
-          <button className="btn-solid" type="submit" disabled={salvando}>
+          <button className="btn-solid" type="submit" disabled={salvando || !!espera}>
             {salvando ? "Salvando..." : "Alterar senha"}
           </button>
         </div>

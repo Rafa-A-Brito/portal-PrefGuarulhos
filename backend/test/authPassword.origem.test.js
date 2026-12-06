@@ -135,3 +135,8 @@ test("atualização concorrente não sobrescreve hash alterado", async (t) => {
     const result = await call("/auth/senha", { token: fixture.token, body: { senhaAtual: " SenhaInicial123! ", novaSenha: "NovaSenhaSegura123!" } });
     assert.equal(result.status, 400);
 });
+
+// Quotas reais têm testes próprios; este arquivo já isola o banco de negócio.
+const { beforeEach: antesQuotaSec1 } = await import("node:test");
+const { mockQuotasAdministrativas } = await import("./quotaAdministrativaFixture.js");
+antesQuotaSec1(mockQuotasAdministrativas);

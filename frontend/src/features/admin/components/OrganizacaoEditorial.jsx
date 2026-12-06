@@ -1,3 +1,4 @@
+import useLimiteAdministrativo from "../../../hooks/useLimiteAdministrativo.js";
 import { useEffect, useRef, useState } from "react";
 import {
   listarRegioesAtivasAdmin,
@@ -41,6 +42,8 @@ export default function OrganizacaoEditorial({
   const [painelAberto, setPainelAberto] = useState(false);
   const [nova, setNova] = useState(NOVA);
   const [slugEditado, setSlugEditado] = useState(false);
+  const envioRef = useRef(false);
+  const espera = useLimiteAdministrativo("conteudo");
   const [salvando, setSalvando] = useState(false);
   const [erroCadastro, setErroCadastro] = useState("");
   const [aviso, setAviso] = useState("");
@@ -100,7 +103,7 @@ export default function OrganizacaoEditorial({
     }));
   }
   async function salvarRegiao() {
-    if (salvando) return;
+    if (salvando || envioRef.current || espera) return;
     const nome = nova.nome.trim();
     const slug = nova.slug.trim();
     if (!nome) {
@@ -114,6 +117,7 @@ export default function OrganizacaoEditorial({
       );
       return;
     }
+    envioRef.current = true;
     setSalvando(true);
     setErroCadastro("");
     onBusyChange?.(true);
@@ -142,6 +146,7 @@ export default function OrganizacaoEditorial({
     } catch (error) {
       setErroCadastro(erroRegiao(error)); // mantém o painel aberto com o que foi digitado
     } finally {
+      envioRef.current = false;
       setSalvando(false);
       onBusyChange?.(false);
     }
@@ -303,7 +308,7 @@ export default function OrganizacaoEditorial({
             <button
               type="button"
               className="btn-solid"
-              disabled={salvando}
+              disabled={salvando || !!espera}
               onClick={salvarRegiao}
             >
               {salvando ? "Salvando…" : "Salvar região"}

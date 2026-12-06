@@ -173,6 +173,7 @@ export async function removerImagemPatrimonio(imagemId) {
  * { success:false, message, details:[{field,message}], error:{code,message} }.
  */
 export function extrairMensagemDeErro(err) {
+  if (err.resultadoIncerto || ["WRITE_UNCERTAIN", "WRITE_PENDING"].includes(err.code)) return normalizarErro(err).mensagem;
   if ([413, 415, 429].includes(err.response?.status))
     return normalizarErro(err).mensagem;
   const corpo = err.response?.data;

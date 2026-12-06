@@ -277,3 +277,8 @@ test("Novidade aceita multipart sem arquivo; upload recusado por permissão não
     assert.deepEqual((await readdir(path.join(uploads, "novidades"))).sort(), antes);
     assert.equal(await existe(antiga), true);
 });
+
+// Quotas reais têm testes próprios; este arquivo já isola o banco de negócio.
+const { beforeEach: antesQuotaSec1 } = await import("node:test");
+const { mockQuotasAdministrativas } = await import("./quotaAdministrativaFixture.js");
+antesQuotaSec1(mockQuotasAdministrativas);

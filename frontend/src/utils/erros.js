@@ -63,7 +63,20 @@ export function normalizarErro(
   let msgUsuario = MENSAGEM_PADRAO;
   let podeSerSubstituida = true;
 
-  if (err instanceof ErroApp) {
+  if (err?.prazoEspera) {
+    codigo = "ERR-HTTP-429";
+    const segundos = Math.max(1, Math.ceil((err.prazoEspera - Date.now()) / 1000));
+    msgUsuario = `Limite desta operação atingido. Aguarde ${segundos < 60 ? `${segundos} segundos` : `${Math.ceil(segundos / 60)} minutos`} antes de tentar novamente. Os dados foram mantidos.`;
+    podeSerSubstituida = false;
+  } else if (err?.resultadoIncerto || err?.code === "WRITE_UNCERTAIN") {
+    codigo = "ERR-RESULTADO-INCERTO";
+    msgUsuario = "Não foi possível confirmar o resultado. Confira a lista antes de repetir. Para repetir o mesmo envio, mantenha os dados e o arquivo; nenhum reenvio será automático.";
+    podeSerSubstituida = false;
+  } else if (err?.code === "WRITE_PENDING") {
+    codigo = "ERR-ENVIO-PENDENTE";
+    msgUsuario = "Este envio já está em andamento. Aguarde a resposta.";
+    podeSerSubstituida = false;
+  } else if (err instanceof ErroApp) {
     codigo = err.codigo;
     msgUsuario = err.mensagemUsuario;
     podeSerSubstituida = false;

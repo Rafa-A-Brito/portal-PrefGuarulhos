@@ -1,4 +1,5 @@
 import api from "./api";
+import { normalizarErro } from "../utils/erros.js";
 
 export async function listarRegioes(signal) {
   const { data } = await api.get("/regioes", { signal });
@@ -32,6 +33,7 @@ export async function atualizarRegiao(id, dados) {
   return data.data;
 }
 export function erroRegiao(error) {
+  if (error.response?.status === 429 || error.resultadoIncerto || error.code?.startsWith("WRITE_")) return normalizarErro(error).mensagem;
   return (
     {
       400: "Revise o nome, slug e descrição informados.",

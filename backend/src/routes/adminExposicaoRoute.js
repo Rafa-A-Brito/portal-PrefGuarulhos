@@ -1,4 +1,4 @@
-import { Router } from "express";
+import routerAdministrativo from "./routerAdministrativo.js";
 import authenticate from "../middlewares/authenticate.js";
 import authorize from "../middlewares/authorize.js";
 import validate, { validateParams, validateQuery } from "../middlewares/validate.js";
@@ -21,7 +21,7 @@ import {
     remove,
 } from "../controllers/adminExposicaoController.js";
 
-const router = Router();
+const router = routerAdministrativo();
 router.use(authenticate, authorize("ADMIN", "EDITOR"));
 router.get("/", validateQuery(adminListExposicoesQuerySchema), list);
 router.get("/:id", validateParams(conteudoIdParamsSchema), detail);

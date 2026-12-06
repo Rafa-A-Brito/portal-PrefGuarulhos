@@ -1,3 +1,4 @@
+import useLimiteAdministrativo from "../../../hooks/useLimiteAdministrativo.js";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -212,6 +213,10 @@ export default function PatrimonioEditor({
     cancelarConsultaCep,
   } = useCepEndereco(setFormulario);
   const [erroFormulario, setErroFormulario] = useState(null);
+  const envioRef = useRef(false);
+  const esperaConteudo = useLimiteAdministrativo("conteudo");
+  const esperaUpload = useLimiteAdministrativo("upload");
+  const esperaExclusao = useLimiteAdministrativo("exclusao");
   const [salvando, setSalvando] = useState(false);
   const [salvandoRegiao, setSalvandoRegiao] = useState(false);
   const [regiaoSuja, setRegiaoSuja] = useState(false);
@@ -469,7 +474,7 @@ export default function PatrimonioEditor({
 
   async function salvar(e) {
     e.preventDefault();
-    if (ocupado || !editandoId) return;
+    if (ocupado || envioRef.current || esperaConteudo || !editandoId) return;
     setErroFormulario(null);
 
     const baseAcordeoes = formularioBase ? JSON.parse(formularioBase) : FORMULARIO_VAZIO;
@@ -537,6 +542,7 @@ export default function PatrimonioEditor({
     // Congela o endereço usado pelo save; uma consulta pendente nunca pode
     // alterar o formulário durante geocoding/PATCH, mesmo se o save falhar.
     cancelarConsultaCep();
+    envioRef.current = true;
     setSalvando(true);
 
     try {
@@ -665,6 +671,7 @@ export default function PatrimonioEditor({
         mostrarErro(err, { origem: "AdminPatrimonios › salvar" });
       }
     } finally {
+      envioRef.current = false;
       setSalvando(false);
       setEtapaSalvando("");
     }
@@ -714,9 +721,10 @@ export default function PatrimonioEditor({
   }
 
   async function enviarImagem() {
-    if (!imagemSelecionada || ocupado) return;
+    if (!imagemSelecionada || ocupado || envioRef.current || esperaUpload || esperaConteudo) return;
     if (!editandoId || editandoId === "novo") return;
 
+    envioRef.current = true;
     setEnviandoImagem(true);
     setErroImagem(null);
 
@@ -744,18 +752,20 @@ export default function PatrimonioEditor({
     } catch (err) {
       tratarErroImagem(err, "enviar");
     } finally {
+      envioRef.current = false;
       setEnviandoImagem(false);
     }
   }
 
   async function removerImagem(imagem) {
-    if (!eAdmin || ocupado) return;
+    if (!eAdmin || ocupado || envioRef.current || esperaExclusao) return;
 
     const confirmou = window.confirm(
       "Remover esta imagem? O arquivo também será apagado do servidor.",
     );
     if (!confirmou) return;
 
+    envioRef.current = true;
     setRemovendoImagemId(imagem.id);
     setErroImagem(null);
 
@@ -770,6 +780,7 @@ export default function PatrimonioEditor({
       }
       tratarErroImagem(err, "remover");
     } finally {
+      envioRef.current = false;
       setRemovendoImagemId(null);
     }
   }
@@ -833,7 +844,7 @@ export default function PatrimonioEditor({
   }
 
   async function enviarReferencia() {
-    if (!referenciaPronta || ocupado) return;
+    if (!referenciaPronta || ocupado || envioRef.current || esperaConteudo || (refModo === "arquivo" && esperaUpload)) return;
     if (!editandoId || editandoId === "novo") return;
 
     if (refModo === "link") {
@@ -844,6 +855,7 @@ export default function PatrimonioEditor({
       }
     }
 
+    envioRef.current = true;
     setEnviandoRef(true);
     setErroRef(null);
 
@@ -860,16 +872,18 @@ export default function PatrimonioEditor({
     } catch (err) {
       tratarErroReferencia(err, "enviar");
     } finally {
+      envioRef.current = false;
       setEnviandoRef(false);
     }
   }
 
   async function removerReferencia(referencia) {
-    if (!eAdmin || ocupado) return;
+    if (!eAdmin || ocupado || envioRef.current || esperaExclusao) return;
 
     const confirmou = window.confirm("Remover esta referência?");
     if (!confirmou) return;
 
+    envioRef.current = true;
     setRemovendoRefId(referencia.id);
     setErroRef(null);
 
@@ -887,6 +901,7 @@ export default function PatrimonioEditor({
       }
       tratarErroReferencia(err, "remover");
     } finally {
+      envioRef.current = false;
       setRemovendoRefId(null);
     }
   }
@@ -946,7 +961,7 @@ export default function PatrimonioEditor({
         type="submit"
         form={formId}
         className="btn-solid"
-        disabled={ocupado}
+        disabled={ocupado || !!esperaConteudo}
       >
         {salvando ? (
           <>
@@ -1290,7 +1305,7 @@ export default function PatrimonioEditor({
                             className="admin-upload-remover"
                             aria-label={`Remover imagem: ${img.textoAlternativo || "sem descrição"}`}
                             title="Remover imagem"
-                            disabled={ocupado}
+                            disabled={ocupado || !!esperaExclusao}
                             onClick={() => removerImagem(img)}
                           >
                             {removendoImagemId === img.id ? (
@@ -1380,7 +1395,7 @@ export default function PatrimonioEditor({
                     <button
                       type="button"
                       className="btn-solid"
-                      disabled={ocupado}
+                      disabled={ocupado || !!esperaUpload || !!esperaConteudo}
                       onClick={enviarImagem}
                     >
                       {enviandoImagem ? (
@@ -1505,7 +1520,7 @@ export default function PatrimonioEditor({
                             className="admin-upload-remover"
                             aria-label={`Remover referência: ${rotulo}`}
                             title="Remover referência"
-                            disabled={ocupado}
+                            disabled={ocupado || !!esperaExclusao}
                             onClick={() => removerReferencia(ref)}
                           >
                             {removendoRefId === ref.id ? (
@@ -1618,7 +1633,7 @@ export default function PatrimonioEditor({
                     <button
                       type="button"
                       className="btn-solid"
-                      disabled={ocupado}
+                      disabled={ocupado || !!esperaConteudo || (refModo === "arquivo" && !!esperaUpload)}
                       onClick={enviarReferencia}
                     >
                       {enviandoRef ? (

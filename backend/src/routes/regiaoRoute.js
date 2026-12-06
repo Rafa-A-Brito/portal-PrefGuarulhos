@@ -1,3 +1,4 @@
+import routerAdministrativo from "./routerAdministrativo.js";
 import { Router } from "express";
 import authenticate from "../middlewares/authenticate.js";
 import authorize from "../middlewares/authorize.js";
@@ -12,7 +13,7 @@ import * as controller from "../controllers/regiaoController.js";
 
 export const publicRegiaoRoutes = Router();
 publicRegiaoRoutes.get("/", controller.publicList);
-export const adminRegiaoRoutes = Router();
+export const adminRegiaoRoutes = routerAdministrativo();
 adminRegiaoRoutes.use(authenticate, authorize("ADMIN", "EDITOR"));
 adminRegiaoRoutes.get("/", validateQuery(listRegioesSchema), controller.adminList);
 adminRegiaoRoutes.post("/", authorize("ADMIN"), validate(createRegiaoSchema), controller.create);

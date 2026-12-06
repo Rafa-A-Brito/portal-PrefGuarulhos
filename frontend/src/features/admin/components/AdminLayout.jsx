@@ -1,3 +1,4 @@
+import AvisoLimite from "./AvisoLimite.jsx";
 import {
   useEffect,
   useId,
@@ -458,6 +459,7 @@ export default function AdminLayout() {
         className="admin-content"
         data-largura={paginaAmpla ? "ampla" : undefined}
       >
+        <AvisoLimite />
         <Outlet />
       </main>
     </div>

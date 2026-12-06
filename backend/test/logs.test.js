@@ -145,3 +145,8 @@ test("troca de senha audita sem valores e loga revogação depois de commit; fal
     assert.equal(committed, false); assert.deepEqual(entries.map(e => e.event), ["SESSIONS_REVOKED", "AUDIT_WRITE_FAILED"]);
     assert.doesNotMatch(JSON.stringify(entries), /Senha|passwordHash|token|postgresql|SELECT/);
 });
+
+// Quotas reais têm testes próprios; este arquivo já isola o banco de negócio.
+const { beforeEach: antesQuotaSec1 } = await import("node:test");
+const { mockQuotasAdministrativas } = await import("./quotaAdministrativaFixture.js");
+antesQuotaSec1(mockQuotasAdministrativas);

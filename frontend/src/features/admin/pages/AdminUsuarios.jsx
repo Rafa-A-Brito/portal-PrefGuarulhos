@@ -1,3 +1,4 @@
+import useLimiteAdministrativo from "../../../hooks/useLimiteAdministrativo.js";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   PlusIcon,
@@ -38,6 +39,7 @@ export default function AdminUsuarios() {
   const tabelaRef = useRef(null);
   const novoRef = useRef(null);
   const buscaRef = useRef(null);
+  const esperaContas = useLimiteAdministrativo("contas");
   const statusRef = useRef(false);
 
   // Depois de fechar o modal e terminar a releitura, devolve o foco ao botão
@@ -141,7 +143,7 @@ export default function AdminUsuarios() {
   }
 
   async function alterarStatus(conta) {
-    if (statusRef.current) return;
+    if (statusRef.current || esperaContas) return;
     if (conta.id === usuario?.id && conta.ativo) return;
     if (
       conta.ativo &&
@@ -313,7 +315,7 @@ export default function AdminUsuarios() {
                         <button
                           type="button"
                           className="btn-outline"
-                          disabled={ocupado || conta.id === usuario?.id}
+                          disabled={ocupado || !!esperaContas || conta.id === usuario?.id}
                           title={
                             conta.id === usuario?.id
                               ? "Você não pode desativar a própria conta."

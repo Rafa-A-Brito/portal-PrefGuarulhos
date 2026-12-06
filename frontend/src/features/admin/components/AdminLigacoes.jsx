@@ -1,5 +1,7 @@
+import useLimiteAdministrativo from "../../../hooks/useLimiteAdministrativo.js";
 import { useEffect, useId, useRef, useState } from "react";
 import * as api from "../../../services/ligacoesApi";
+import { normalizarErro } from "../../../utils/erros.js";
 import "./AdminLigacoes.css";
 
 // Apenas filtro de seleção/UX. O backend valida identidade e permissão novamente.
@@ -15,6 +17,7 @@ const statusNome = {
   ARQUIVADO: "Arquivado",
 };
 function mensagemErro(err) {
+  if (err.response?.status === 429 || err.resultadoIncerto || err.code?.startsWith("WRITE_")) return normalizarErro(err).mensagem;
   const status = err.response?.status;
   return (
     {
@@ -133,8 +136,10 @@ export default function AdminLigacoes({
     limparEdicao();
     setRevisao((n) => n + 1);
   }
-  async function executar(fn, mensagem) {
-    if (travado || operacao.current) return;
+  const esperaConteudo = useLimiteAdministrativo("conteudo");
+  const esperaExclusao = useLimiteAdministrativo("exclusao");
+  async function executar(fn, mensagem, classe = "conteudo") {
+    if (travado || operacao.current || (classe === "exclusao" ? esperaExclusao : esperaConteudo)) return;
     operacao.current = true;
     setOcupado(true);
     onBusyChange?.(true);
@@ -291,7 +296,7 @@ export default function AdminLigacoes({
                 <div className="admin-ligacoes-acoes">
                   <button
                     type="button"
-                    disabled={travado}
+                    disabled={travado || !!esperaExclusao}
                     onClick={() =>
                       executar(async () => {
                         await api.excluirLigacao(patrimonioId, l.id);
@@ -300,7 +305,7 @@ export default function AdminLigacoes({
                         );
                         setExcluindo(null);
                         titulo.current?.focus();
-                      }, "Ligação excluída. O patrimônio foi preservado.")
+                      }, "Ligação excluída. O patrimônio foi preservado.", "exclusao")
                     }
                   >
                     Confirmar exclusão
@@ -326,7 +331,7 @@ export default function AdminLigacoes({
           <div className="admin-ligacoes-acoes">
             <button
               type="button"
-              disabled={travado}
+              disabled={travado || !!esperaConteudo}
               onClick={() =>
                 executar(async () => {
                   const items = await api.ordenarLigacoes(
@@ -449,7 +454,7 @@ export default function AdminLigacoes({
               <div className="admin-ligacoes-acoes">
                 <button
                   type="submit"
-                  disabled={!texto.trim() || (!editando && !elegivel(destino))}
+                  disabled={!!esperaConteudo || !texto.trim() || (!editando && !elegivel(destino))}
                 >
                   {editando ? "Salvar texto da ligação" : "Adicionar ligação"}
                 </button>

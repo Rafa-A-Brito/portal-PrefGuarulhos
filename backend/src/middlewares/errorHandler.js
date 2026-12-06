@@ -80,6 +80,9 @@ export default function errorHandler(error, req, res, next) {
         404: "NOT_FOUND",
         409: "CONFLICT",
     };
+    if (error.retryAfter) res.setHeader("Retry-After", error.retryAfter);
+    if (error.classe) res.setHeader("X-Operation-Class", error.classe === "bytes" ? "upload" : error.classe);
+    if (error.execution) res.setHeader("X-Execution-State", error.execution);
     res.status(error.statusCode).json({
         success: false,
         message: error.message,
@@ -87,6 +90,7 @@ export default function errorHandler(error, req, res, next) {
         error: {
             code: error.code ?? codes[error.statusCode] ?? "INTERNAL_ERROR",
             message: error.message,
+            ...(error.execution && { execution: error.execution }),
         },
     });
 }

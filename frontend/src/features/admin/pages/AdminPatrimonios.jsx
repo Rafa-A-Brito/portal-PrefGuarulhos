@@ -1,3 +1,4 @@
+import useLimiteAdministrativo from "../../../hooks/useLimiteAdministrativo.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   PlusIcon,
@@ -40,6 +41,8 @@ export default function AdminPatrimonios() {
   // `editandoIdRef` acompanha o UUID atual (muda quando um "novo" é criado) e
   // `gatilhoRef` o botão que abriu o modal, para devolver o foco ao fechar.
   const [editor, setEditor] = useState(null);
+  const acaoRef = useRef(false);
+  const esperaPublicacao = useLimiteAdministrativo("publicacao");
   const editandoIdRef = useRef(null);
   const gatilhoRef = useRef(null);
   const tabelaRef = useRef(null);
@@ -163,7 +166,7 @@ export default function AdminPatrimonios() {
   // ===== Publicar / arquivar (somente ADMIN) =====
 
   async function mudarStatus(patrimonio, acao) {
-    if (!eAdmin || ocupado) return;
+    if (!eAdmin || ocupado || acaoRef.current || esperaPublicacao) return;
     const publicar = acao === "publicar";
     const confirmou = window.confirm(
       publicar
@@ -172,6 +175,7 @@ export default function AdminPatrimonios() {
     );
     if (!confirmou) return;
 
+    acaoRef.current = true;
     setAcaoEmAndamento(patrimonio.uuid);
 
     try {
@@ -187,6 +191,7 @@ export default function AdminPatrimonios() {
           : "Não foi possível arquivar o patrimônio.",
       });
     } finally {
+      acaoRef.current = false;
       setAcaoEmAndamento(null);
     }
   }
@@ -327,7 +332,7 @@ export default function AdminPatrimonios() {
                           type="button"
                           aria-label={`Publicar ${p.nome}`}
                           title="Publicar"
-                          disabled={ocupado}
+                          disabled={ocupado || !!esperaPublicacao}
                           onClick={() => mudarStatus(p, "publicar")}
                         >
                           <CheckBadgeIcon width={16} height={16} />
@@ -339,7 +344,7 @@ export default function AdminPatrimonios() {
                           type="button"
                           aria-label={`Arquivar ${p.nome}`}
                           title="Arquivar"
-                          disabled={ocupado}
+                          disabled={ocupado || !!esperaPublicacao}
                           onClick={() => mudarStatus(p, "arquivar")}
                         >
                           <ArchiveBoxArrowDownIcon width={16} height={16} />

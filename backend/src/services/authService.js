@@ -153,13 +153,16 @@ export async function logout(refreshToken, { now = Date.now } = {}) {
         });
 }
 
-export async function changePassword(userId, { senhaAtual, novaSenha }) {
+export async function changePassword(userId, { senhaAtual, novaSenha }, { senhaVerificada } = {}) {
     const user = await prisma.user.findUnique({
         where: { id: userId },
         select: { id: true, isActive: true, passwordHash: true, tokenVersion: true },
     });
     if (!user || !user.isActive) throw new UnauthorizedError("Usuário indisponível.");
-    if (!(await verifyPassword(senhaAtual, user.passwordHash)))
+    const correta = await verifyPassword(senhaAtual, user.passwordHash);
+    // Persistência independente antes de qualquer erro/rollback de negócio.
+    await senhaVerificada?.(correta);
+    if (!correta)
         throw new BadRequestError("Senha atual incorreta.");
     if (senhaAtual === novaSenha)
         throw new BadRequestError("A nova senha deve ser diferente da atual.");

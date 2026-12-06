@@ -4,6 +4,7 @@ import { promises as fs } from "node:fs";
 import { UPLOAD_DIR as raizUpload, UPLOAD_FOLDERS } from "../config/uploadDir.js";
 import { PASTAS, URL_PREFIXO, UPLOAD_ROOT } from "../config/storage.js";
 import { logEvent } from "./logger.js";
+import { contextoRecibo } from "./transacaoRecibo.js";
 const referenciaPattern = /^\/uploads\/referencias\/[a-zA-Z0-9_-]+\.(pdf|doc|docx|odt|txt|md)$/;
 const uploadPattern = new RegExp(
     "^/uploads/(" +
@@ -30,6 +31,11 @@ export function caminhoArquivoUpload(url) {
 }
 
 export async function removerArquivoUpload(url) {
+    const context = contextoRecibo.getStore();
+    if (context) {
+        context.aposCommit.push(() => removerArquivoUpload(url));
+        return true;
+    }
     const destino = caminhoArquivoUpload(url);
     if (!destino) return false;
     try {

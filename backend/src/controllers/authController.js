@@ -1,5 +1,7 @@
 import { auth } from "../services/index.js";
 import env from "../config/env.js";
+import { quotasAdministrativas } from "../middlewares/quotaAdministrativa.js";
+import { erroQuota } from "../services/quotaAdministrativaService.js";
 const { loginAccounts, accountLimitError, scheduleAccess } = env.MOCK_DATA
     ? {}
     : Object.assign(
@@ -50,6 +52,12 @@ export async function logout(req, res) {
 }
 
 export async function changePassword(req, res) {
-    await changePasswordService(req.user.id, req.body);
+    await changePasswordService(req.user.id, req.body, {
+        senhaVerificada: async correta => {
+            if (!req.tentativaSenha) return;
+            const retry = await quotasAdministrativas.concluirSenha(req.tentativaSenha, correta);
+            if (retry) throw erroQuota(retry, "senha");
+        },
+    });
     res.json({ success: true, message: "Senha alterada com sucesso." });
 }

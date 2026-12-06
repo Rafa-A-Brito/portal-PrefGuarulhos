@@ -1,3 +1,4 @@
+import useLimiteAdministrativo from "../../../hooks/useLimiteAdministrativo.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../../../hooks/useAuth";
 import { useErroModal } from "../../../hooks/useErroModal";
@@ -38,6 +39,7 @@ export default function UsuarioEditor({
   const [form, setForm] = useState(FORMULARIO_VAZIO);
   const [base, setBase] = useState(JSON.stringify(FORMULARIO_VAZIO));
   const [erro, setErro] = useState("");
+  const espera = useLimiteAdministrativo("contas");
   const [salvando, setSalvando] = useState(false);
   const [gravado, setGravado] = useState(false);
   const [tentativa, setTentativa] = useState(0);
@@ -119,6 +121,7 @@ export default function UsuarioEditor({
 
   async function salvar(event) {
     event.preventDefault();
+    if (espera) return;
     // Trava síncrona: um envio por vez; depois de gravado, nunca de novo.
     if (
       envioRef.current ||
@@ -320,7 +323,7 @@ export default function UsuarioEditor({
         erro={erro}
         ocupado={salvando}
         salvando={salvando}
-        desabilitarSalvar={gravado}
+        desabilitarSalvar={!!espera || gravado}
         salvarRef={salvarRef}
         rotuloSalvar={criando ? "Criar usuário" : "Salvar alterações"}
         onCancelar={onCancelar}

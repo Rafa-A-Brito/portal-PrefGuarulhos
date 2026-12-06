@@ -320,3 +320,8 @@ test("DELETE não existe e não remove usuário", async (t) => {
     assert.equal(mock.rows.length, 3);
     assert.equal(mock.updates, 0);
 });
+
+// Quotas reais têm testes próprios; este arquivo já isola o banco de negócio.
+const { beforeEach: antesQuotaSec1 } = await import("node:test");
+const { mockQuotasAdministrativas } = await import("./quotaAdministrativaFixture.js");
+antesQuotaSec1(mockQuotasAdministrativas);

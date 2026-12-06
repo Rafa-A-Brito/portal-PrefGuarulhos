@@ -436,3 +436,8 @@ test("proteções de caminho e quarentena privada nas rotas públicas", async (t
         await new Promise((resolve) => server.close(resolve));
     }
 });
+
+// Quotas reais têm testes próprios; este arquivo já isola o banco de negócio.
+const { beforeEach: antesQuotaSec1 } = await import("node:test");
+const { mockQuotasAdministrativas } = await import("./quotaAdministrativaFixture.js");
+antesQuotaSec1(mockQuotasAdministrativas);

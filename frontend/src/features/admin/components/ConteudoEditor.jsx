@@ -1,3 +1,4 @@
+import useLimiteAdministrativo from "../../../hooks/useLimiteAdministrativo.js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { PlusIcon, TrashIcon } from "@heroicons/react/24/outline";
 import { useAuth } from "../../../hooks/useAuth";
@@ -98,6 +99,8 @@ export default function ConteudoEditor({
   const [preview, setPreview] = useState("");
   const [fileKey, setFileKey] = useState(0);
   const [erro, setErro] = useState("");
+  const espera = useLimiteAdministrativo("conteudo");
+  const esperaUpload = useLimiteAdministrativo("upload");
   const [salvando, setSalvando] = useState(false);
   const [gravado, setGravado] = useState(false);
   const [tentativa, setTentativa] = useState(0);
@@ -254,6 +257,7 @@ export default function ConteudoEditor({
 
   async function salvar(event) {
     event.preventDefault();
+    if (espera || (arquivo && esperaUpload)) return;
     // Trava síncrona: um envio por vez; depois de gravado, nunca de novo.
     if (
       envioRef.current ||
@@ -681,7 +685,7 @@ export default function ConteudoEditor({
         erro={erro}
         ocupado={salvando}
         salvando={salvando}
-        desabilitarSalvar={gravado}
+        desabilitarSalvar={!!espera || (!!arquivo && !!esperaUpload) || gravado}
         salvarRef={salvarRef}
         onCancelar={onCancelar}
       />

@@ -301,3 +301,8 @@ test("exclusão legada restaura arquivo se houver rollback após o DELETE", asyn
     assert.equal(response.status, 500);
     assert.equal(await fs.readFile(path.join(uploads, "patrimonios", name), "utf8"), "original");
 });
+
+// Banco de negócio já substituído; quotas reais têm testes próprios.
+const { beforeEach: antesQuotaSec1 } = await import("node:test");
+const { mockQuotasAdministrativas } = await import("./quotaAdministrativaFixture.js");
+antesQuotaSec1(mockQuotasAdministrativas);

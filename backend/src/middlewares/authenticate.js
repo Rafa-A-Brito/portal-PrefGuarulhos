@@ -42,6 +42,7 @@ export default async function authenticate(req, _res, next) {
         isActive: user.isActive,
         tokenVersion: user.tokenVersion,
     };
+    req.sessionId = payload.sid;
     identifyLogUser(user.id);
     next();
 }

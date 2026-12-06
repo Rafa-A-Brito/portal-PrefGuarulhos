@@ -172,3 +172,8 @@ test("rollback de commit da referência restaura registro e arquivo", async () =
     assert.equal((await remove(refRoute(documentos[0].id))).status, 500);
     assert.equal(documentos.length, 1); assert.equal(await fs.readFile(disk(url), "utf8"), "Documento");
 });
+
+// Quotas reais têm testes próprios; este arquivo já isola o banco de negócio.
+const { beforeEach: antesQuotaSec1 } = await import("node:test");
+const { mockQuotasAdministrativas } = await import("./quotaAdministrativaFixture.js");
+antesQuotaSec1(mockQuotasAdministrativas);

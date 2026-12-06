@@ -1,3 +1,4 @@
+import useLimiteAdministrativo from "../../../hooks/useLimiteAdministrativo.js";
 import { useEffect, useRef, useState } from "react";
 import { RodapeEditor } from "./EditorModal";
 import {
@@ -49,6 +50,7 @@ export default function RegiaoEditor({
   const [base] = useState(() => JSON.stringify(formularioDe(regiao)));
   const [dados, setDados] = useState(() => formularioDe(regiao));
   const [erro, setErro] = useState("");
+  const espera = useLimiteAdministrativo("conteudo");
   const [salvando, setSalvando] = useState(false);
   const [travado, setTravado] = useState(false);
   const [gravado, setGravado] = useState(false);
@@ -77,6 +79,7 @@ export default function RegiaoEditor({
 
   async function salvar(event) {
     event.preventDefault();
+    if (espera) return;
     // Trava síncrona: um envio por vez, sem depender só de `disabled`.
     if (envioRef.current || bloqueado) return;
     envioRef.current = true;
@@ -206,7 +209,7 @@ export default function RegiaoEditor({
         erro={erro}
         ocupado={salvando}
         salvando={salvando}
-        desabilitarSalvar={bloqueado}
+        desabilitarSalvar={!!espera || bloqueado}
         rotuloSalvar="Salvar região"
         rotuloCancelar={bloqueado && !salvando ? "Fechar" : "Cancelar"}
         onCancelar={onCancelar}
