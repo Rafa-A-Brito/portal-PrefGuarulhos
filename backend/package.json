@@ -2,15 +2,15 @@
     "name": "portal-pref-guarulhos-backend",
     "version": "1.0.0",
     "description": "",
-    "homepage": "https://github.com/Rafa-A-Brito/portal-Pref-Guarulhos-backend#readme",
+    "homepage": "https://github.com/Rafa-A-Brito/portal-PrefGuarulhos#readme",
     "bugs": {
-        "url": "https://github.com/Rafa-A-Brito/portal-Pref-Guarulhos-backend/issues"
+        "url": "https://github.com/Rafa-A-Brito/portal-PrefGuarulhos/issues"
     },
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/Rafa-A-Brito/portal-Pref-Guarulhos-backend.git"
+        "url": "git+https://github.com/Rafa-A-Brito/portal-PrefGuarulhos.git"
     },
-    "license": "ISC",
+    "license": "MIT",
     "author": "",
     "type": "module",
     "main": "src/server.js",

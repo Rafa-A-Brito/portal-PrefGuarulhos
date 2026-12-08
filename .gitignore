@@ -148,8 +148,11 @@ vite.config.ts.timestamp-*
 tools/
 docs/
 
-# Guias operacionais mantidos com o backend.
+# Guias e contrato OpenAPI versionados.
+!/docs/
 !/backend/docs/
+!/frontend/docs/
+!/backend/src/docs/
 
 # Temporários de agentes, backups e credenciais locais.
 .ai-scratch/
@@ -170,3 +173,8 @@ __pycache__/
 /.github/workflows/*
 !/.github/workflows/predeploy.yml
 AGENTS.md
+
+# Documentos locais preexistentes: preservar a exclusao anterior.
+/docs/VALIDACAO_LOTE06.md
+/docs/dashboard_v2_1_arquitetura_metricas.md
+/docs/etapa-b-correcoes-finais.md

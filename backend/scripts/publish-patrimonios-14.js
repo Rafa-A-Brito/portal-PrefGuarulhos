@@ -1,6 +1,6 @@
 /**
  * Operação temporária: allowlist fixa, dry-run padrão, publicação pelo service administrativo.
- * Execute no diretório backend; instruções em ../docs/publicacao_patrimonios.md.
+ * Execute no diretório backend; instruções em docs/CURADORIA.md (a partir de backend).
  */
 import "dotenv/config";
 import { pathToFileURL } from "node:url";

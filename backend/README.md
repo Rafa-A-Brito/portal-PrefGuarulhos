@@ -1,365 +1,80 @@
-> Procedimento vigente para instalação, migração de sessões, seeds e atualizações: [AUTENTICACAO_E_CARGAS.md](docs/AUTENTICACAO_E_CARGAS.md). As instruções históricas não autorizam cargas automáticas.
+# Backend — API do Portal do Patrimônio Cultural de Guarulhos
 
-# 🏛️ Patrimônio Histórico de Guarulhos — Portal Cultural & Mapeamento
+API REST em Node.js 24 e Express 5, com validação Zod, autenticação Bearer de sessões renováveis, autorização por perfil (`ADMIN`/`EDITOR`), auditoria transacional, entrega segura de mídia e contrato OpenAPI. Persistência em PostgreSQL por Prisma 7.
 
-## Demonstração local sem banco
+Este arquivo é um **índice**. Os procedimentos completos estão em [docs/README.md](docs/README.md) e nos guias por tema.
 
-No PowerShell, a partir da raiz do repositório:
+## Execução rápida
 
-```powershell
+```bash
 cd backend
-npm.cmd ci
-$env:MOCK_DATA="true"
-npm.cmd start
+npm ci
+npm run prisma:validate && npm run prisma:generate
+npm run prisma:status        # confirma destino e histórico de migrations
+npm run dev                  # http://localhost:3333/api
 ```
 
-A API fica em `http://localhost:3333/api`. Não exige `.env` completo, PostgreSQL,
-migrations, seeds ou credenciais externas. ADMIN: `admin@demo.invalid` /
-`AdminDemo!2026`; EDITOR: `editor@demo.invalid` / `EditorDemo!2026`.
-São contas fictícias. Alterações e sessões desaparecem ao reiniciar.
-`MOCK_DATA=true` é bloqueado em produção; ausência ou `false` mantém o ambiente real.
+- **Sem banco:** `MOCK_DATA=true npm start` — [Modo de demonstração](docs/DEMONSTRACAO.md) (contas e dados fictícios).
+- **Banco real:** exige `DATABASE_URL` autorizada, backup e conferência da trilha de migrations — [Banco de dados](docs/BANCO-DADOS.md) e [Desenvolvimento](../docs/DESENVOLVIMENTO.md). Em instalação existente **não** rode `migrate reset`, `db push` ou seeds para "fazer funcionar".
+- **Primeiro administrador:** `npm run admin:create` ([Desenvolvimento](../docs/DESENVOLVIMENTO.md#primeiro-administrador)).
 
-Em outro terminal: `cd frontend`, `npm.cmd ci`, `npm.cmd run dev`.
-O frontend já usa a API local; se necessário configure somente
-`VITE_API_BASE_URL=http://localhost:3333/api`. Não foi alterado nesta entrega.
+## Documentação da API
 
-Consulte o [guia de demonstração](docs/MODO_DEMONSTRACAO.md) para endpoints,
-permissões, uploads, testes, limitações e retorno ao ambiente real.
+Com a API em execução: **Swagger UI** em `http://localhost:3333/api/docs` e especificação OpenAPI 3.0.3 em `GET /api/docs.json`. Essas rotas não consultam o banco. Para testar rotas protegidas, faça `POST /api/auth/login` na própria interface, copie `data.token`, clique em **Authorize** e informe o JWT (o Swagger envia `Authorization: Bearer <token>` somente nas operações protegidas; `persistAuthorization` está desligado). *Try it out* em `POST`/`PATCH` executa ações reais no banco configurado.
 
-![React](https://img.shields.io/badge/React-19.2-61DAFB?style=flat&logo=react&logoColor=white)
-![Google Maps API](https://img.shields.io/badge/Google%20Maps%20API-3.64-4285F4?style=flat&logo=googlemaps&logoColor=red)
-![CSS3](https://img.shields.io/badge/CSS-3-1572B6?style=flat&logo=css3&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-24%20LTS-339933?style=flat&logo=nodedotjs&logoColor=white)
-![Express](https://img.shields.io/badge/Express-5-000000?style=flat&logo=express&logoColor=white)
-![Prisma](https://img.shields.io/badge/Prisma-ORM-2D3748?style=flat&logo=prisma&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?style=flat&logo=postgresql&logoColor=white)
-![JavaScript](https://img.shields.io/badge/JavaScript-ES2026-F7DF1E?style=flat&logo=javascript&logoColor=black)
-![License](https://img.shields.io/badge/License-MIT-lightgrey?style=flat)
+`backend/src/docs/` contém a **implementação JavaScript do contrato OpenAPI** — não é documentação Markdown.
 
-Aplicação web interativa para o mapeamento, consulta e preservação da memória dos patrimônios históricos da cidade de Guarulhos. A plataforma permite a navegação por rotas culturais, visualização em mapa interativo via Google Maps, análise de dados estatísticos e mecanismos avançados de pesquisa e filtragem.
-
-Documentação da [classificação territorial dos patrimônios](docs/classificacao-territorial.md): códigos, rótulos, contratos e aplicação da migration.
-
-Documentação do [status de visitação](docs/status-visitacao.md): contrato, migration, seeds e comandos Docker.
-
----
-
-## 📖 Sobre o Projeto
-
-### Motivação
-
-O projeto tem como objetivo desenvolver um sistema digital de divulgação, valorização e preservação do patrimônio histórico e cultural do município de Guarulhos. A solução permite que os usuários visualizem, por meio de recursos interativos como mapa e organização de conteúdos históricos, os principais patrimônios da cidade e acessem informações relevantes sobre cada local — sua história, importância cultural, localização e demais características.
-
-Com isso, a plataforma busca:
-
-- Aproximar a população, especialmente o público jovem, da memória cultural e artística do município;
-- Incentivar o turismo cultural e promover a conscientização sobre a importância dos espaços históricos;
-- Contribuir para a preservação da história da cidade por meio da tecnologia.
-
-Como resultado, espera-se disponibilizar uma ferramenta de fácil utilização, acessível e organizada, que centralize informações sobre os patrimônios históricos, documentos e conteúdos culturais em um único ambiente digital — proporcionando uma experiência mais interativa e permitindo que os usuários conheçam melhor a história de Guarulhos.
-
-### Justificativa
-
-O projeto surge da necessidade de preservar, organizar e facilitar o acesso à história e ao patrimônio histórico e cultural da cidade de Guarulhos. Em um momento especial como o aniversário do município, o projeto busca valorizar a história da cidade, destacando seus patrimônios históricos, culturais e arquitetônicos, além de aproximar a população de sua própria história.
-
-O cenário atual apresenta alguns desafios que motivam a criação da plataforma:
-
-- Informações sobre os patrimônios da cidade estão espalhadas em diferentes fontes, dificultando o acesso da população ao conhecimento histórico;
-- Documentos, imagens, curiosidades e conteúdos culturais não estão reunidos em um único ambiente;
-- Falta uma ferramenta acessível que aproxime moradores, estudantes e visitantes da história do município.
-
-Ao reunir esse conteúdo em uma plataforma digital única, o projeto contribui para a preservação da memória de Guarulhos e utiliza a tecnologia como ferramenta de educação e valorização cultural, permitindo que a população entenda melhor a importância de seus patrimônios.
-
----
-
-## 📌 Funcionalidades Principais
-
-- **🗺️ Mapeamento Interativo & Rotas:** Geolocalização dos bens patrimoniais em Guarulhos utilizando a API do Google Maps com suporte a traçamento de rotas históricas.
-- **🔍 Pesquisa & Filtros Avançados:** Filtros dinâmicos por categoria (arquitetônico, imaterial, natural), época histórica, bairro e estado de conservação.
-- **📊 Painel Estatístico & Análises:** Gráficos interativos para análise de visitação, tombamentos e distribuição geográfica dos patrimônios.
-- **🌐 Consumo de API REST:** Comunicação completa com a API backend para busca performática e persistência de dados.
-- **🎨 Estilização Customizada:** Interface responsiva construída com CSS puro, sem dependência de frameworks visuais.
-
----
-
-## 🛠️ Tecnologias Utilizadas
-
-### Frontend & Interface
-
-- **React.js (19.2):** Biblioteca base para construção da interface baseada em componentes.
-- **JavaScript (ES2026) / HTML5 / CSS3:** Base da aplicação.
-- **CSS Puro (Arquitetura Modular):** Estilização sem frameworks externos, utilizando CSS Variables para temas e layouts flexíveis (Flexbox e CSS Grid).
-
-### Bibliotecas e Dependências
-
-| Biblioteca                                     | Finalidade                                                                                          |
-| ---------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `@react-google-maps/api`                       | Integração do Google Maps SDK no React (marcadores, janelas de informação e rotas)                  |
-| `axios`                                        | Cliente HTTP para consumo das rotas REST da API backend                                             |
-| `recharts` (ou `chart.js` + `react-chartjs-2`) | Visualização de dados estatísticos através de gráficos dinâmicos                                    |
-| `react-icons`                                  | Biblioteca de ícones vetoriais leves                                                                |
-| `react-router-dom`                             | Gerenciamento de rotas e navegação de páginas (Home, Detalhes do Patrimônio, Dashboard Estatístico) |
-
-### Backend & API
-
-- **Node.js:** Ambiente de execução JavaScript utilizado no servidor.
-- **Express:** Framework utilizado para construção da API REST.
-- **JavaScript:** Linguagem utilizada no desenvolvimento do backend.
-- **Prisma:** ORM utilizado para comunicação com o banco de dados.
-- **PostgreSQL:** Banco de dados relacional utilizado para persistência das informações.
-
----
-
-## 📐 Arquitetura do Sistema
+## Estrutura
 
 ```text
-┌─────────────────────────────────────────────────────────┐
-│                    React Frontend                       │
-│ (UI Components, Pure CSS, Google Maps API, Recharts)    │
-└───────────────────────────┬─────────────────────────────┘
-                             │  HTTP / JSON (REST API)
-┌───────────────────────────▼─────────────────────────────┐
-│                    Backend Server                       │
-│   (Controllers, Routes, Middlewares, Errors, Config)    │
-└───────────────────────────┬─────────────────────────────┘
-                             │  Queries / ORM
-┌───────────────────────────▼─────────────────────────────┐
-│                       Database                          │
-│                    PostgreSQL + Prisma                  │
-└─────────────────────────────────────────────────────────┘
+backend/
+├── src/
+│   ├── routes/ controllers/ services/ schemas/ middlewares/ config/ utils/ errors/
+│   ├── docs/          # contrato OpenAPI (código)
+│   ├── app.js         # montagem do Express
+│   └── server.js      # inicialização
+├── prisma/            # schema, migrations (duas trilhas), seeds, importadores, dados de carga
+├── scripts/           # validadores, homologações isoladas, retenção, SQL de privilégios
+├── test/              # testes (inclui test/deferred/ com referências não executadas)
+├── reports/           # artefatos editoriais preservados (ver aviso abaixo)
+└── docs/              # guias por tema
 ```
 
----
+Visão de arquitetura: [docs/ARQUITETURA.md](../docs/ARQUITETURA.md).
 
-## 🚀 Como Executar o Projeto
+## Comandos principais
 
-### Pré-requisitos
+| Comando | Finalidade |
+| --- | --- |
+| `npm run dev` / `npm start` | API com `nodemon` / API simples |
+| `npm run lint` · `npm test` | Lint e suíte completa (`scripts/run-suite.js`) |
+| `npm run test:mock` | Testes do modo de demonstração |
+| `npm run prisma:validate` · `prisma:generate` · `prisma:status` | Validar *schema*, gerar cliente, conferir migrations |
+| `npm run prisma:migrate:dev` · `prisma:migrate:deploy` | Criar/aplicar migrations (somente conforme [Banco de dados](docs/BANCO-DADOS.md)) |
+| `npm run admin:create` | Primeiro administrador (variáveis `ADMIN_*`) |
+| `npm run seed:inicial` · `seed:pesquisa` · `import:patrimonios` | Cargas com *dry-run* por padrão — [Curadoria](docs/CURADORIA.md) |
+| `npm run test:db:*` · `test:integration` · `test:uploads:e2e` · `test:postgres` · `test:visitacao:postgres` · `test:auth-seeds:postgres` | Validações em banco exclusivo — [Qualidade](../docs/QUALIDADE.md) |
+| `npm run dev:feedback` · `feedback:*` | Perfil local de Feedback — [Feedback](docs/FEEDBACK.md#desenvolvimento-local) |
 
-- [Node.js](https://nodejs.org/) 24.x (LTS) ou superior
-- Gerenciador de pacotes `npm` ou `yarn`
-- Chave de API do [Google Maps Platform](https://developers.google.com/maps)
-- Instância do PostgreSQL configurada
+## Guias por tema
 
-### Instalação
+| Tema | Guia |
+| --- | --- |
+| Autenticação, perfis e sessões | [AUTENTICACAO.md](docs/AUTENTICACAO.md) |
+| Segurança e limites administrativos | [SEGURANCA.md](docs/SEGURANCA.md) |
+| Auditoria e logs | [AUDITORIA.md](docs/AUDITORIA.md) |
+| Banco de dados e migrations | [BANCO-DADOS.md](docs/BANCO-DADOS.md) |
+| Importação, cargas e curadoria | [CURADORIA.md](docs/CURADORIA.md) |
+| Patrimônios (consulta, administração, regiões, visitação, raio) | [PATRIMONIOS.md](docs/PATRIMONIOS.md) |
+| Mídias e arquivos | [MIDIAS.md](docs/MIDIAS.md) |
+| Feedback | [FEEDBACK.md](docs/FEEDBACK.md) |
+| Métricas e Dashboard | [METRICAS.md](docs/METRICAS.md) |
+| Modo de demonstração | [DEMONSTRACAO.md](docs/DEMONSTRACAO.md) |
 
-```bash
-# Clone o repositório
-git clone https://github.com/<usuario>/<repositorio>.git
-cd <repositorio>
+## Preservação documental
 
-# Instale as dependências do frontend
-cd frontend
-npm install
+Scripts e testes dependem do caminho e do conteúdo destes arquivos:
 
-# Instale as dependências do backend
-cd ../backend
-npm install
-```
-
-### Variáveis de Ambiente
-
-Crie um arquivo `.env` no backend com base no `.env.example`:
-
-```env
-# backend/.env
-DATABASE_URL=postgresql://usuario:senha@localhost:5432/patrimonio_guarulhos
-PORT=3333
-CORS_ORIGIN=http://localhost:5173
-JWT_SECRET=um-segredo-aleatorio-com-pelo-menos-32-caracteres
-JWT_TTL_SECONDS=300
-AUTH_SESSION_TTL_SECONDS=28800
-```
-
-### Configuração do Prisma
-
-Após configurar a variável `DATABASE_URL`, execute:
-
-```bash
-npx prisma generate
-```
-
-Para criar/aplicar as migrations durante o desenvolvimento:
-
-```bash
-npx prisma migrate dev
-```
-
-As cargas opcionais estão ativas e são conservadoras: seed:inicial usa os 34 canônicos; seed:pesquisa usa 33 identidades comprovadas da pesquisa (13 é alias de 9). Ambas simulam por padrão, criam somente ausentes como RASCUNHO e preservam integralmente os existentes. Consulte [o procedimento atual de autenticação, carga e atualização](docs/AUTENTICACAO_E_CARGAS.md). O documento anterior de população é histórico da equipe.
-
-```bash
-npm run seed:inicial -- --dry-run --created-by-email=RESPONSAVEL
-npm run seed:pesquisa -- --dry-run --created-by-email=RESPONSAVEL
-```
-
-### Executando em desenvolvimento
-
-```bash
-# Backend
-cd backend
-npm run dev
-```
-
-O backend estará disponível em:
-
-```text
-http://localhost:3333
-```
-
-### Documentação interativa da API
-
-Com o backend em execução, abra [Swagger UI](http://localhost:3333/api/docs) no navegador. A especificação OpenAPI 3.0.3 também está disponível em `GET /api/docs.json`. Essas páginas não consultam o banco; as rotas que leem ou gravam dados continuam dependendo do PostgreSQL configurado.
-
-Para testar as rotas protegidas, faça `POST /api/auth/login` na própria interface com uma conta ativa. Copie o `data.token` da resposta, clique em **Authorize** e informe o token JWT. O Swagger UI enviará o cabeçalho `Authorization: Bearer <token>` somente nas operações protegidas; o token não é persistido no navegador por padrão. `POST /api/admins` exige ADMIN; `POST /api/admin/patrimonios` aceita ADMIN ou EDITOR. É necessário já existir uma conta ADMIN para cadastrar outras contas; não há cadastro público.
-
-Use **Try it out** para preencher os parâmetros e executar uma requisição. Consultas públicas como `GET /api/patrimonios?pagina=1&limite=20` não exigem autenticação. **Atenção:** Try it out nas operações POST e PATCH executa ações reais no banco configurado. Confira a variável de ambiente do banco antes de criar administradores, patrimônios ou trocar senhas.
-
-Para trocar a própria senha, faça login com uma conta EDITOR ou ADMIN, autorize o token e execute `PATCH /api/auth/senha` com `senhaAtual` e `novaSenha`. A nova senha deve ter pelo menos 12 caracteres e no máximo 72 bytes em UTF-8. A senha antiga deixará de funcionar no próximo login. Todos os JWTs anteriores são revogados, inclusive o usado na troca. É necessário fazer novo login.
-
-Para executar o frontend, utilize o procedimento definido no README do respectivo repositório.
-
-### Consulta pública de patrimônios
-
-```http
-GET /api/patrimonios
-GET /api/patrimonios/:slug
-```
-
-A listagem aceita os parâmetros opcionais `busca`, `categoria`, `situacao`,
-`bairro`, `pagina` e `limite`. Apenas patrimônios publicados são retornados, em ordem editorial (null por último). Categoria aceita nome ou slug; busca inclui título/texto das seções. O detalhe retorna seções, fatos e ligações ordenadas, além de número/ordem de exibição. A carga mantém RASCUNHO e não publica os registros.
-
-Exemplo:
-
-```http
-GET /api/patrimonios?busca=igreja&categoria=Religioso&bairro=Centro&pagina=1&limite=20
-```
-
----
-
-## 📂 Estrutura do Projeto
-
-```text
-patrimonio-guarulhos/
-├── frontend/
-│   ├── src/
-│   │   ├── components/     # Componentes reutilizáveis de UI
-│   │   ├── pages/          # Páginas (Home, Detalhes, Dashboard)
-│   │   ├── services/       # Integração com API (axios)
-│   │   ├── styles/         # CSS modular / variáveis globais
-│   │   └── App.jsx
-│   └── package.json
-├── backend/
-│   ├── src/
-│   │   ├── config/
-│   │   ├── controllers/
-│   │   ├── services/
-│   │   ├── middlewares/
-│   │   ├── routes/
-│   │   ├── utils/
-│   │   ├── app.js
-│   │   └── server.js
-│   ├── prisma/
-│   │   ├── migrations/
-│   │   └── schema.prisma
-│   └── package.json
-└── README.md
-```
-
-### ⚙️ Backend
-
-```text
-src/
-├── config/       # Configurações globais (banco de dados, env)
-├── controllers/  # Tratamento de requisições e respostas HTTP
-├── services/     # Regras de negócio e lógica da aplicação
-├── middlewares/  # Interceptadores (validação, upload, auth, erros)
-├── routes/       # Mapeamento e declaração dos endpoints REST
-├── utils/        # Auxiliares genéricos do servidor
-├── app.js        # Configuração dos middlewares do Express
-└── server.js     # Inicialização do servidor HTTP
-```
-
-| Diretório / Pasta  | Responsabilidade Principal                                                                                           | Exemplos de Arquivos                               |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| `src/config/`      | Gerencia e centraliza as conexões com bancos de dados, chaves de API e a validação de variáveis de ambiente.         | `database.js`, `env.js`                            |
-| `src/controllers/` | Entrada HTTP: extrai parâmetros (`req.body`/`req.params`), aciona a camada de serviço e retorna JSON (`res.json()`). | `patrimonioController.js`, `sugestaoController.js` |
-| `src/services/`    | Concentra todas as regras de negócio da aplicação, validações de domínio e orquestração de persistência.             | `patrimonioService.js`, `sugestaoService.js`       |
-| `src/middlewares/` | Intercepta requisições HTTP para checagens de segurança, validação, uploads e tratamento de erros.                   | `uploadMiddleware.js`, `errorMiddleware.js`        |
-| `src/routes/`      | Mapeia os endpoints REST e conecta as rotas HTTP aos respectivos métodos dos controllers.                            | `patrimonioRoutes.js`, `sugestaoRoutes.js`         |
-| `src/utils/`       | Reúne funções auxiliares reutilizáveis no servidor.                                                                  | `emailHelper.js`, `logger.js`                      |
-| `prisma/`          | Contém o schema e as migrations responsáveis pela estrutura do banco de dados.                                       | `schema.prisma`, `migrations/`                     |
-
----
-
-## 🗺️ Roadmap
-
-- [ ] Cadastro e edição de patrimônios via painel administrativo
-- [ ] Upload de imagens e documentos históricos
-- [ ] Filtros avançados por bairro, época e categoria
-- [ ] Dashboard estatístico com exportação de relatórios
-- [ ] Versão mobile-first / PWA
-
----
-
-## 🤝 Contribuindo
-
-Para testar a consulta, edição, publicação e arquivamento de patrimônios, consulte o
-[guia de administração](docs/patrimonios-admin.md). A API documentada no Swagger está
-disponível em `/api/docs`.
-
-EDITOR e ADMIN podem trocar a própria senha em `PATCH /api/auth/senha`, informando
-`senhaAtual` e `novaSenha` com um token Bearer. A nova senha segue as regras do cadastro.
-JWTs emitidos antes da troca permanecem válidos até expirar.
-Para testar consulta, edição, publicação e arquivamento de patrimônios pelo Swagger ou Postman,
-consulte o [guia de administração de patrimônios](docs/patrimonios-admin.md).
-
-Para consultar `GET /api/admin/dashboard` com acesso ADMIN ou EDITOR e executar seus testes, consulte o
-[guia do dashboard estatístico](docs/dashboard.md).
-O dashboard usa `totalPatrimonios` e `meta.baseContagem: "TODOS_OS_STATUS"`,
-incluindo rascunhos, publicados e arquivados. O campo anterior `totalPublicados`
-foi substituído; as consultas públicas continuam restritas a publicados.
-O escopo reduzido inclui total, categorias principais, bairros e regiões;
-tombamento e rotas foram retirados desta entrega. `meta.parcial: false` e
-pendências vazias indicam conclusão desse escopo, não da seção 5.5 original inteira.
-
-Contribuições são bem-vindas! Para contribuir:
-
-1. Faça um fork do projeto
-2. Crie uma branch para sua feature:
-
-```bash
-git checkout -b feature/nova-funcionalidade
-```
-
-3. Faça suas alterações
-4. Commit suas alterações:
-
-```bash
-git commit -m "Adiciona nova funcionalidade"
-```
-
-5. Envie para o repositório:
-
-```bash
-git push origin feature/nova-funcionalidade
-```
-
-6. Abra um Pull Request.
-
----
-
-## 📄 Licença
-
-Este projeto está sob a licença MIT. Consulte o arquivo `LICENSE` para mais detalhes.
-
----
-
-## 👥 Autores
-
-Desenvolvido como parte de um projeto acadêmico voltado à valorização do patrimônio histórico e cultural de Guarulhos.
-
-
-Autenticação atual: acesso Bearer de 300s e sessão renovável limitada a 8h,
-com refresh rotativo e logout no servidor. A migration de sessões exige novo login.
-Ver [contratos e implantação](docs/SESSOES_RENOVAVEIS.md).
-
-Contrato e comandos Docker do [raio de protecao do entorno](docs/raio-protecao-entorno.md).
+- `reports/D1B-auditoria-preliminar-D1C.md`, `reports/D1C-auditoria-editorial.md` e os artefatos `reports/D1C-*.json`, `organizacao-editorial-dry-run.json`, `patrimonios-*.json/.patch/.txt`, `novidades-import-dry-run.json` (lidos ou comparados por `gerar-curadoria-editorial.js`, `d1c.test.js` e `aplicar-organizacao-editorial.js`);
+- [`prisma/lineages/README.md`](prisma/lineages/README.md) e [`test/deferred/README.md`](test/deferred/README.md) (texto integral preservado);
+- `prisma/EDITORIAL-CURADO.md` e `prisma/SYNC_PATRIMONIOS.md` (ver [Curadoria](docs/CURADORIA.md)).
