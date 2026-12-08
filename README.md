@@ -97,18 +97,17 @@ O repositório e os metadados do backend adotam a [licença MIT](LICENSE).
 
 Projeto acadêmico voltado à valorização do patrimônio histórico e cultural de Guarulhos.
 
-### Colaboradores
+## Equipe de desenvolvimento
 
-Colaboradores do projeto (perfis públicos do GitHub):
-
-| Nome | Perfil |
-| --- | --- |
-| Rafael Brito | [Rafa-A-Brito](https://github.com/Rafa-A-Brito) |
-| Fernando Cardoso | [f3rcar](https://github.com/f3rcar) |
-| Enzo Dutra | [enzo-dutra](https://github.com/enzo-dutra) |
-| Ana Paula | [itsanapaula](https://github.com/itsanapaula) |
-| Henrique Bezerra | [gimenes77](https://github.com/gimenes77) |
-| Eduardo Vilaronga | [vilarongadiaseduardo-glitch](https://github.com/vilarongadiaseduardo-glitch) |
-| Arthur Augusto | [arthuraugustocavalcante](https://github.com/arthuraugustocavalcante) |
-| João Victor Predeus | [vpredeus](https://github.com/vpredeus) |
-| Victor Santos | [vitinnsz](https://github.com/vitinnsz) |
+<!-- prettier-ignore -->
+<p align="center">
+  <a href="https://github.com/Rafa-A-Brito"><img src="https://github.com/Rafa-A-Brito.png?size=160" width="80" alt="Rafael Brito" title="Rafael Brito"/></a>
+  <a href="https://github.com/f3rcar"><img src="https://github.com/f3rcar.png?size=160" width="80" alt="Fernando Cardoso" title="Fernando Cardoso"/></a>
+  <a href="https://github.com/enzo-dutra"><img src="https://github.com/enzo-dutra.png?size=160" width="80" alt="Enzo Dutra" title="Enzo Dutra"/></a>
+  <a href="https://github.com/itsanapaula"><img src="https://github.com/itsanapaula.png?size=160" width="80" alt="Ana Paula" title="Ana Paula"/></a>
+  <a href="https://github.com/gimenes77"><img src="https://github.com/gimenes77.png?size=160" width="80" alt="Henrique Bezerra" title="Henrique Bezerra"/></a>
+  <a href="https://github.com/vilarongadiaseduardo-glitch"><img src="https://github.com/vilarongadiaseduardo-glitch.png?size=160" width="80" alt="Eduardo Vilaronga" title="Eduardo Vilaronga"/></a>
+  <a href="https://github.com/arthuraugustocavalcante"><img src="https://github.com/arthuraugustocavalcante.png?size=160" width="80" alt="Arthur Augusto" title="Arthur Augusto"/></a>
+  <a href="https://github.com/vpredeus"><img src="https://github.com/vpredeus.png?size=160" width="80" alt="João Victor Predeus" title="João Victor Predeus"/></a>
+  <a href="https://github.com/vitinnsz"><img src="https://github.com/vitinnsz.png?size=160" width="80" alt="Victor Santos" title="Victor Santos"/></a>
+</p>
