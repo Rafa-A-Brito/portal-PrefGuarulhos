@@ -50,6 +50,11 @@ test("PostgreSQL 17: transições de status invalidam sessões atomicamente", {
             return row;
         }
         const actor = await usuario(null, "ADMIN");
+        // Os cenários reutilizam o ADMIN, mas não devem compartilhar sua quota.
+        // A proteção real continua ativa em cada subteste.
+        t.beforeEach(async () => {
+            await prisma.quotaAdministrativa.deleteMany({ where: { chave: `usuario:${actor.id}` } });
+        });
         server = app.listen(0, "127.0.0.1");
         await new Promise(resolve => server.once("listening", resolve));
         const base = `http://127.0.0.1:${server.address().port}/api`;
@@ -255,6 +260,7 @@ test("PostgreSQL 17: transições de status invalidam sessões atomicamente", {
     } finally {
         prisma.$transaction = transaction;
         if (server) await new Promise(resolve => server.close(resolve));
+        await prisma.quotaAdministrativa.deleteMany({ where: { chave: { in: ids.map(id => `usuario:${id}`) } } });
         await prisma.auditLog.deleteMany({ where: { entityId: { in: ids } } });
         await prisma.user.deleteMany({ where: { id: { in: ids } } });
         await prisma.$disconnect();
