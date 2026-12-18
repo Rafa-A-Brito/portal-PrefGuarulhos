@@ -14,90 +14,282 @@
  */
 
 .admin-shell {
+  /* Tokens de acabamento do painel (D3D). Escopados ao admin: o site público,
+     o login e o mapa não são afetados. */
+  --admin-radius-sm: 10px; /* botões, campos, itens de menu */
+  --admin-radius-md: 14px; /* cards, tabelas, listas */
+  --admin-radius-lg: 16px; /* formulários e seções grandes */
+  --admin-shadow-soft:
+    0 1px 2px rgba(43, 37, 92, 0.05), 0 6px 18px rgba(43, 37, 92, 0.06);
+  /* Barra retrátil: larguras da barra e do conteúdo. A largura não é
+     animada de propósito (os gráficos medem o contêiner a cada quadro). */
+  --admin-barra-expandida: 240px;
+  --admin-barra-recolhida: 88px; /* cabe "CONTEÚDO" sem cortes; faixa de 72–96px */
+  --admin-conteudo-max: 1100px; /* largura de leitura (barra expandida) */
   display: flex;
   min-height: 100vh;
   background: var(--paper);
 }
 
-/* ---------- Barra lateral ---------- */
+/* ---------- Barra lateral ----------
+   Estrutura: topo (marca + botão de recolher) → corpo [grupos de links (cada
+   grupo com uma cor da paleta) → rodapé (cartão do usuário + ações)]. A cor
+   do grupo vem de duas variáveis: --grp-icon (ícone e bolinha do rótulo,
+   sobre o navy) e --grp-bg/--grp-fg (fundo e texto do item ativo, escolhidos
+   para ter contraste legível). O estado recolhido (trilho) está mais abaixo,
+   em "Barra retrátil". */
 
 .admin-sidebar {
-  width: 240px;
+  width: var(--admin-barra-expandida);
   flex: none;
   background: var(--navy);
   color: #fff;
   display: flex;
   flex-direction: column;
-  padding: 20px 16px;
+  padding: 0 14px 16px;
   position: sticky;
   top: 0;
   height: 100vh;
+  overflow-y: auto; /* telas baixas: o menu rola em vez de cortar itens */
+  overscroll-behavior: contain;
+}
+
+/* O topo acompanha a rolagem da barra: o botão de recolher fica sempre ao
+   alcance, mesmo em telas baixas ou com zoom. */
+.admin-sidebar-topo {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 20px 0 14px 10px;
+  background: var(--navy);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .admin-sidebar-brand {
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
   font-weight: 700;
   font-size: 15px;
-  padding: 0 8px 20px;
-  margin-bottom: 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.admin-sidebar-brand svg {
+  color: var(--yellow);
+  flex: none;
+}
+
+.admin-sidebar-corpo {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding-top: 14px;
+}
+
+.admin-sidebar-corpo[hidden] {
+  display: none;
 }
 
 .admin-sidebar-nav {
   display: flex;
   flex-direction: column;
-  gap: 4px;
   flex: 1;
 }
 
+/* ----- Grupos ----- */
+.admin-sidebar-group {
+  --grp-icon: var(--blue);
+  --grp-bg: var(--blue);
+  --grp-fg: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.admin-sidebar-group + .admin-sidebar-group {
+  margin-top: 18px;
+}
+
+.admin-sidebar-group--visao {
+  --grp-icon: var(--blue);
+  --grp-bg: #176b9a;
+  --grp-fg: #fff;
+}
+
+.admin-sidebar-group--acervo {
+  --grp-icon: #4ccc72; /* --green clareado p/ ler sobre o navy */
+  --grp-bg: var(--accent-dark);
+  --grp-fg: #fff;
+}
+
+.admin-sidebar-group--conteudo {
+  --grp-icon: var(--orange);
+  --grp-bg: var(--orange);
+  --grp-fg: var(--navy);
+}
+
+.admin-sidebar-group--gestao {
+  --grp-icon: var(--olive);
+  --grp-bg: var(--olive);
+  --grp-fg: var(--navy);
+}
+
+.admin-sidebar-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0 12px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.admin-sidebar-label::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--grp-icon);
+  flex: none;
+}
+
+/* Título curto do grupo (só aparece no trilho recolhido) */
+.admin-sidebar-rotulo-curto {
+  display: none;
+}
+
+/* ----- Links ----- */
 .admin-sidebar-nav a {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  color: rgba(255, 255, 255, 0.75);
+  min-height: 38px;
+  padding: 8px 12px;
+  border-radius: var(--admin-radius-sm);
+  color: rgba(255, 255, 255, 0.78);
   text-decoration: none;
   font-size: 13.5px;
   font-weight: 500;
+  line-height: 1.2;
   transition:
     background 0.15s ease,
     color 0.15s ease;
 }
 
-.admin-sidebar-nav a:hover {
-  background: rgba(255, 255, 255, 0.08);
+.admin-sidebar-nav a svg {
+  flex: none;
+  color: var(--grp-icon);
+  transition: color 0.15s ease;
+}
+
+.admin-sidebar-nav a:hover:not(.active) {
+  background: color-mix(in srgb, var(--grp-icon) 22%, transparent);
   color: #fff;
 }
 
 .admin-sidebar-nav a.active {
-  background: var(--blue);
-  color: #fff;
+  background: var(--grp-bg);
+  color: var(--grp-fg);
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
 }
 
+.admin-sidebar-nav a.active svg {
+  color: currentColor;
+}
+
+.admin-sidebar-nav a:focus-visible,
+.admin-sidebar-sair:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+/* ----- Rodapé ----- */
 .admin-sidebar-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   border-top: 1px solid rgba(255, 255, 255, 0.12);
   padding-top: 16px;
-  margin-top: 16px;
+  margin-top: 18px;
 }
 
 .admin-sidebar-usuario {
   display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: var(--admin-radius-md);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.admin-sidebar-avatar {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--blue);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.admin-sidebar-usuario-info {
+  display: flex;
   flex-direction: column;
   gap: 2px;
-  padding: 0 8px 12px;
+  min-width: 0;
 }
 
 .admin-sidebar-usuario strong {
   font-size: 13px;
+  line-height: 1.25;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.admin-sidebar-usuario span {
+.admin-sidebar-usuario-email {
   font-size: 11.5px;
   color: rgba(255, 255, 255, 0.6);
-  word-break: break-word;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Mesma lógica dos selos da tabela: administrador = azul, editor = laranja */
+.admin-sidebar-perfil {
+  align-self: flex-start;
+  margin-top: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  background: rgba(62, 163, 220, 0.25);
+  color: #cfeafa;
+}
+
+.admin-sidebar-perfil[data-perfil="EDITOR"] {
+  background: rgba(250, 183, 72, 0.22);
+  color: var(--yellow);
+}
+
+.admin-sidebar-acoes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
 
 .admin-sidebar-sair {
@@ -105,27 +297,225 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 10px 12px;
-  border-radius: 8px;
-  border: none;
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-  font-size: 13.5px;
+  min-height: 38px;
+  padding: 8px 12px;
+  border-radius: var(--admin-radius-sm);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.85);
+  font-family: inherit;
+  font-size: 13px;
   font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
 
 .admin-sidebar-sair:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #fff;
+}
+
+/* "Sair" é a única ação que encerra a sessão: ganha preenchimento */
+button.admin-sidebar-sair {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: transparent;
+  color: #fff;
+}
+
+button.admin-sidebar-sair:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+
+/* ---------- Barra retrátil ----------
+   Desktop/tablet (acima de 720px): a barra alterna entre expandida (240px,
+   o desenho de sempre) e um trilho de 88px que mantém os QUATRO grupos —
+   título curto, separador colorido, ícones, item ativo e dicas. O texto dos
+   itens só é escondido visualmente (continua sendo o nome acessível).
+   Nada some do teclado: todo item visível no trilho é focável e nada
+   invisível é. Mobile: ver o bloco "Mobile" mais abaixo. */
+
+.admin-sidebar-alternar {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--admin-radius-sm);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.admin-sidebar-alternar svg {
+  flex: none;
+}
+
+.admin-sidebar-alternar:hover {
   background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.admin-sidebar-alternar:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+/* Dica com o nome do item (position: fixed, fora da barra que rola) */
+.admin-sidebar-dica {
+  position: fixed;
+  z-index: 100;
+  transform: translateY(-50%);
+  max-width: 280px;
+  padding: 7px 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 8px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  box-shadow: 0 6px 18px rgba(23, 19, 49, 0.35);
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+@media (min-width: 721px) {
+  .admin-shell[data-barra="recolhida"] {
+    /* O conteúdo ganha o espaço devolvido pela barra (240 → 88px). */
+    --admin-conteudo-max: calc(
+      1100px + var(--admin-barra-expandida) - var(--admin-barra-recolhida)
+    );
+  }
+
+  .admin-shell[data-barra="recolhida"] .admin-sidebar {
+    width: var(--admin-barra-recolhida);
+    padding: 0 8px 14px;
+  }
+
+  /* Texto escondido só visualmente: segue como nome acessível do item */
+  .admin-shell[data-barra="recolhida"]
+    :is(
+      .admin-sidebar-texto,
+      .admin-sidebar-rotulo-cheio,
+      .admin-sidebar-usuario-info
+    ) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .admin-shell[data-barra="recolhida"] .admin-sidebar-topo {
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    padding: 16px 0 12px;
+  }
+
+  .admin-shell[data-barra="recolhida"] .admin-sidebar-corpo {
+    padding-top: 12px;
+  }
+
+  /* Grupos: separador colorido (a bolinha vira uma barra) + título curto */
+  .admin-shell[data-barra="recolhida"]
+    .admin-sidebar-group
+    + .admin-sidebar-group {
+    margin-top: 12px;
+  }
+
+  .admin-shell[data-barra="recolhida"] .admin-sidebar-label {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 0 0 6px;
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    line-height: 1.2;
+    text-align: center;
+    color: rgba(255, 255, 255, 0.78);
+  }
+
+  .admin-shell[data-barra="recolhida"] .admin-sidebar-label::before {
+    width: 100%;
+    height: 3px;
+    border-radius: 3px;
+  }
+
+  .admin-shell[data-barra="recolhida"] .admin-sidebar-rotulo-curto {
+    display: inline;
+  }
+
+  /* Itens: só o ícone, centralizado; o ativo mantém o fundo do grupo */
+  .admin-shell[data-barra="recolhida"] .admin-sidebar-nav a,
+  .admin-shell[data-barra="recolhida"] .admin-sidebar-sair {
+    position: relative;
+    justify-content: center;
+    gap: 0;
+    min-height: 40px;
+    padding: 0;
+  }
+
+  .admin-shell[data-barra="recolhida"] .admin-sidebar-nav a svg,
+  .admin-shell[data-barra="recolhida"] .admin-sidebar-sair svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  /* Rodapé: avatar (com dica de nome e perfil) e ações só com ícone */
+  .admin-shell[data-barra="recolhida"] .admin-sidebar-footer {
+    gap: 10px;
+    margin-top: 14px;
+    padding-top: 12px;
+  }
+
+  .admin-shell[data-barra="recolhida"] .admin-sidebar-usuario {
+    justify-content: center;
+    padding: 6px 0;
+  }
+
+  .admin-shell[data-barra="recolhida"] .admin-sidebar-acoes {
+    gap: 4px;
+  }
 }
 
 /* ---------- Conteúdo ---------- */
 
 .admin-content {
   flex: 1;
+  min-width: 0; /* sem isso uma tabela larga estica a página inteira */
   padding: 32px 40px;
-  max-width: 1100px;
+  max-width: var(--admin-conteudo-max);
+}
+
+/* A Dashboard (gráficos, indicadores, Feedback) usa toda a largura que a
+   barra recolhida libera; o limite dela fica no próprio módulo (1440px).
+   Formulários e demais páginas mantêm largura de leitura. */
+@media (min-width: 721px) {
+  .admin-shell[data-barra="recolhida"] .admin-content[data-largura="ampla"] {
+    max-width: none;
+  }
 }
 
 .admin-page-head {
@@ -165,24 +555,32 @@
   gap: 16px;
   background: #fff;
   border: 1px solid var(--line);
-  border-radius: var(--radius-card);
+  border-radius: var(--admin-radius-md);
+  box-shadow: var(--admin-shadow-soft);
   padding: 20px;
   text-decoration: none;
   color: var(--ink);
   transition:
     transform 0.15s ease,
-    box-shadow 0.15s ease;
+    box-shadow 0.15s ease,
+    border-color 0.15s ease;
 }
 
 .admin-dashboard-card:hover {
   transform: translateY(-2px);
-  box-shadow: 0 10px 24px rgba(43, 37, 92, 0.1);
+  border-color: rgba(62, 163, 220, 0.45);
+  box-shadow: 0 10px 24px rgba(43, 37, 92, 0.12);
+}
+
+.admin-dashboard-card:focus-visible {
+  outline: 3px solid var(--navy);
+  outline-offset: 3px;
 }
 
 .admin-dashboard-icon {
   width: 44px;
   height: 44px;
-  border-radius: 10px;
+  border-radius: 12px;
   background: var(--paper);
   color: var(--blue);
   display: flex;
@@ -204,12 +602,35 @@
 
 /* ---------- Tabela ---------- */
 
+.admin-patrimonios-tabela {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.admin-patrimonios-tabela:focus-visible {
+  outline: 3px solid var(--navy);
+  outline-offset: 2px;
+}
+
+@media (min-width: 721px) {
+  .admin-patrimonios-tabela {
+    border-radius: var(--admin-radius-md);
+    box-shadow: var(--admin-shadow-soft);
+  }
+}
+
+.admin-patrimonios-tabela button {
+  scroll-margin: 6px;
+}
+
 .admin-table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate; /* com "collapse" o border-radius da tabela não vale */
+  border-spacing: 0;
   background: #fff;
   border: 1px solid var(--line);
-  border-radius: var(--radius-card);
+  border-radius: var(--admin-radius-md);
+  box-shadow: var(--admin-shadow-soft);
   overflow: hidden;
 }
 
@@ -234,6 +655,10 @@
   border-bottom: none;
 }
 
+.admin-table tbody tr:hover td {
+  background-color: rgba(62, 163, 220, 0.05);
+}
+
 .admin-table-acoes {
   display: flex;
   gap: 6px;
@@ -243,7 +668,7 @@
 .admin-table-acoes button {
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: var(--admin-radius-sm);
   border: 1px solid var(--line);
   background: #fff;
   color: var(--ink-soft);
@@ -264,6 +689,11 @@
 .admin-table-acoes button:disabled {
   opacity: 0.4;
   cursor: not-allowed;
+}
+
+.admin-table-acoes button:focus-visible {
+  outline: 3px solid var(--navy);
+  outline-offset: 2px;
 }
 
 .admin-badge-perfil {
@@ -289,9 +719,15 @@
 .admin-form {
   background: #fff;
   border: 1px solid var(--line);
-  border-radius: var(--radius-card);
+  border-radius: var(--admin-radius-lg);
+  box-shadow: var(--admin-shadow-soft);
   padding: 24px;
   margin-bottom: 20px;
+}
+
+/* Seções internas (fieldset) seguem a mesma linguagem de cantos */
+.admin-form fieldset {
+  border-radius: var(--admin-radius-md);
 }
 
 .admin-form h2 {
@@ -318,39 +754,180 @@
   color: var(--ink-soft);
 }
 
-.admin-form input,
+.admin-form input:not([type="checkbox"], [type="radio"], [type="file"]),
 .admin-form select,
 .admin-form textarea {
   font-family: inherit;
   font-size: 13.5px;
   font-weight: 400;
   color: var(--ink);
+  background: #fff;
+  min-height: 40px;
   padding: 9px 12px;
   border: 1px solid var(--line);
-  border-radius: 8px;
-  outline: none;
+  border-radius: var(--admin-radius-sm);
+  outline: 2px solid transparent; /* aparece em modo de alto contraste */
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
 }
 
-.admin-form input:focus,
-.admin-form select:focus,
-.admin-form textarea:focus {
-  border-color: var(--blue);
+.admin-form input[type="checkbox"],
+.admin-form input[type="radio"] {
+  accent-color: var(--navy);
 }
 
-.admin-form textarea {
-  resize: vertical;
+.admin-form
+  input:not([type="checkbox"], [type="radio"], [type="file"]):not(
+    :focus-visible
+  ):hover:not(:disabled),
+.admin-form select:hover:not(:disabled):not(:focus-visible),
+.admin-form textarea:hover:not(:disabled):not(:focus-visible) {
+  border-color: #c3c8d2;
+}
+
+.admin-form input:focus-visible,
+.admin-form select:focus-visible,
+.admin-form textarea:focus-visible {
+  border-color: #176b9a;
+  outline: 3px solid #176b9a;
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+.admin-form :is(input, select, textarea)[aria-invalid="true"] {
+  border-color: var(--danger);
+}
+
+.admin-form :is(input, select, textarea):disabled {
+  background: var(--paper);
+  color: var(--ink-soft);
+  cursor: not-allowed;
 }
 
 .admin-form-erro {
-  color: #b3261e;
+  color: var(--danger);
   font-size: 12.5px;
   margin-top: 14px;
+  padding: 8px 12px;
+  background: rgba(179, 38, 30, 0.06);
+  border: 1px solid rgba(179, 38, 30, 0.22);
+  border-radius: var(--admin-radius-sm);
 }
 
 .admin-form-acoes {
   display: flex;
+  flex-wrap: wrap;
   gap: 10px;
   margin-top: 20px;
+}
+
+/* ---------- Botões do painel ----------
+   .btn-solid / .btn-outline são classes globais do site; aqui só mudam
+   DENTRO do .admin-shell (maior especificidade, independente da ordem). */
+.admin-shell :is(.btn-solid, .btn-outline) {
+  min-height: var(--admin-button-min-height, 40px);
+  padding: 9px 16px;
+  border-radius: var(--admin-radius-sm);
+  font-family: inherit;
+  font-size: 13.5px;
+  line-height: 1.2;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.1s ease;
+}
+
+.admin-shell .btn-solid {
+  background: #176b9a;
+  border-color: #176b9a;
+  color: #fff;
+  box-shadow: 0 1px 2px rgba(43, 37, 92, 0.18);
+}
+
+.admin-shell .btn-outline {
+  color: #176b9a;
+  border-color: #176b9a;
+}
+
+.admin-shell .btn-solid:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: var(--navy);
+  border-color: var(--navy);
+}
+
+.admin-shell .btn-outline:hover:not(:disabled):not([aria-disabled="true"]) {
+  background: #eef0fb;
+}
+
+.admin-shell :is(.btn-solid, .btn-outline):active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.admin-shell :is(.btn-solid, .btn-outline):focus-visible {
+  outline: 3px solid var(--navy);
+  outline-offset: 2px;
+}
+
+.admin-shell :is(.btn-solid, .btn-outline):disabled,
+.admin-shell :is(.btn-solid, .btn-outline)[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* Listas das telas de Ligações e Regiões (CSS próprio de cada tela, com
+   cantos de 6–10px): alinha ao padrão do painel sem mexer nesses arquivos. */
+.admin-shell .admin-ligacoes button,
+.admin-shell .admin-regioes button {
+  border-radius: var(--admin-radius-sm);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.admin-shell .admin-ligacoes button:hover:not(:disabled) {
+  background: #eef0fb;
+}
+
+.admin-shell .admin-ligacoes-lista > li,
+.admin-shell .admin-regioes-lista li,
+.admin-shell .organizacao-editorial {
+  border-radius: var(--admin-radius-md);
+}
+
+.admin-shell .admin-ligacoes fieldset {
+  border-radius: var(--admin-radius-md);
+}
+
+.admin-shell .admin-ligacoes :is(input, textarea),
+.admin-shell .admin-regioes :is(input:not([type="checkbox"]), textarea),
+.admin-shell .organizacao-editorial :is(input, select) {
+  border-radius: var(--admin-radius-sm);
+}
+
+/* O fieldset e os controles nativos não devem impor sua largura intrínseca. */
+.admin-conteudo-form,
+.admin-conteudo-form fieldset,
+.admin-conteudo-form .admin-form-grid > *,
+.admin-conteudo-form input,
+.admin-conteudo-form select,
+.admin-conteudo-form textarea {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.admin-conteudo-form fieldset {
+  margin: 0;
+}
+
+.admin-conteudo-form .admin-form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.admin-conteudo-form .admin-form-erro {
+  overflow-wrap: anywhere;
 }
 
 @media (max-width: 720px) {
@@ -370,5 +947,120 @@
 
   .admin-form-grid {
     grid-template-columns: 1fr;
+  }
+
+  .admin-conteudo-form .admin-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Mobile: menu vira barra compacta no topo ----------
+   Topo (marca + botão "Menu" de 44px), links quebrando em linhas (grupos
+   "dissolvem": os rótulos somem e os links fluem juntos) e, por último, as
+   ações do rodapé. O botão recolhe/expande tudo isso em fluxo (sem gaveta,
+   sem sobreposição): recolhido, o corpo recebe [hidden] e nada dele fica
+   focável. O cartão do usuário só aparece no desktop. */
+@media (max-width: 720px) {
+  .admin-sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 100%;
+    height: auto;
+    padding: 8px 12px 12px;
+    position: static;
+    overflow: visible;
+  }
+
+  .admin-shell[data-barra-movel="recolhida"] .admin-sidebar {
+    padding-bottom: 8px;
+  }
+
+  .admin-sidebar-topo {
+    position: static;
+    padding: 0;
+    background: none;
+    border: 0;
+  }
+
+  .admin-sidebar-alternar {
+    width: auto;
+    min-width: 44px;
+    padding: 0 14px;
+  }
+
+  .admin-sidebar-corpo {
+    flex: none;
+    gap: 10px;
+    padding-top: 0;
+  }
+
+  .admin-sidebar-nav {
+    flex: none;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .admin-sidebar-group {
+    display: contents;
+  }
+
+  .admin-sidebar-group + .admin-sidebar-group {
+    margin-top: 0;
+  }
+
+  .admin-sidebar-label {
+    display: none;
+  }
+
+  .admin-sidebar-nav a {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 9px 10px;
+    font-size: 13px;
+    white-space: nowrap;
+  }
+
+  .admin-sidebar-footer {
+    margin: 0;
+    padding-top: 10px;
+  }
+
+  .admin-sidebar-usuario {
+    display: none;
+  }
+
+  .admin-sidebar-acoes {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .admin-sidebar-sair {
+    flex: 1 1 auto;
+    width: auto;
+    justify-content: center;
+    padding: 8px 12px;
+  }
+
+  .admin-content {
+    padding: 16px 14px 32px;
+  }
+
+  .admin-form {
+    padding: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admin-shell *,
+  .admin-shell *::before,
+  .admin-shell *::after {
+    transition: none !important;
+  }
+
+  .admin-dashboard-card:hover,
+  .admin-shell :is(.btn-solid, .btn-outline):active:not(:disabled) {
+    transform: none;
   }
 }

@@ -1,308 +1,113 @@
-# 🏛️ Portal Cultural - Patrimônio Histórico de Guarulhos
+# Portal do Patrimônio Cultural de Guarulhos
 
-![React](https://img.shields.io/badge/React-19.2-61DAFB?style=flat&logo=react&logoColor=white)
-![Google Maps API](https://img.shields.io/badge/Google%20Maps%20API-3.64-4285F4?style=flat&logo=googlemaps&logoColor=red)
-![CSS3](https://img.shields.io/badge/CSS-3-1572B6?style=flat&logo=css3&logoColor=white)
-![Node.js](https://img.shields.io/badge/Node.js-24%20LTS-339933?style=flat&logo=nodedotjs&logoColor=white)
-![JavaScript](https://img.shields.io/badge/JavaScript-ES2026-edd54a?style=flat&logo=javascript&logoColor=yellow)
-![License](https://img.shields.io/badge/License-MIT-lightgrey?style=flat)
+Aplicação web para consulta, divulgação e preservação da memória dos patrimônios históricos e culturais do município de Guarulhos. O portal reúne um catálogo de bens patrimoniais com mapa, conteúdos editoriais e um painel administrativo para a equipe responsável pelo acervo.
 
-Aplicação web interativa para o mapeamento, consulta e preservação da memória dos patrimônios históricos da cidade de Guarulhos. A plataforma permite a navegação por rotas culturais, visualização em mapa interativo via Google Maps, análise de dados estatísticos e mecanismos avançados de pesquisa e filtragem.
+> **Este arquivo é um índice.** Os procedimentos completos estão nos guias especializados listados em [Documentação](#documentação). Procedimentos operacionais sobre banco de dados, cargas e migrations **não** devem ser executados a partir deste resumo.
 
----
+## Funcionalidades
 
-## 📖 Sobre o Projeto
+**Site público**
 
-### Colaboradores
+- Catálogo de patrimônios com busca, filtros (categoria principal e adicionais, bairro, situação de conservação) e página de detalhe por *slug*.
+- Mapa com Google Maps, marcadores, rota externa pelo serviço do Google e modo alternativo de desenvolvimento quando não há chave configurada.
+- Ficha do patrimônio com seções, fatos, referências, imagens, patrimônios relacionados, situação de conservação, status de visitação e raio de proteção do entorno, conforme os dados publicados.
+- Páginas editoriais de exposições e novidades (*Conheça mais*), respeitando o status de publicação definido pela API.
+- Formulário de Feedback na página de contato e coleta de métricas de participação. Ambos são **desativados nos exemplos versionados**. Há registro de Feedback habilitado no desenvolvimento local; a publicação externa depende de validação e decisão próprias.
 
-<a href="https://github.com/Rafa-A-Brito">
-  <img src="https://github.com/Rafa-A-Brito.png" width="85;" style="border-radius: 50%;" alt="Rafael Brito"/>
-</a>
-<a href="https://github.com/f3rcar">
-  <img src="https://github.com/f3rcar.png" width="85;" style="border-radius: 50%;" alt="Fernando Cardoso"/>
-</a>
-<a href="https://github.com/enzo-dutra">
-  <img src="https://github.com/enzo-dutra.png" width="85;" style="border-radius: 50%;" alt="Enzo Dutra"/>
-</a>
-<a href="https://github.com/itsanapaula">
-  <img src="https://github.com/itsanapaula.png" width="85;" style="border-radius: 50%;" alt="Ana paula"/>
-</a>
-<a href="https://github.com/gimenes77">
-  <img src="https://github.com/gimenes77.png" width="85;" style="border-radius: 50%;" alt="Henrique Bezerra"/>
-</a>
-<a href="https://github.com/vilarongadiaseduardo-glitch">
-  <img src="https://github.com/vilarongadiaseduardo-glitch.png" width="85;" style="border-radius: 50%;" alt="Eduardo Vilaronga"/>
-</a>
-<a href="https://github.com/arthuraugustocavalcante">
-  <img src="https://github.com/arthuraugustocavalcante.png" width="85;" style="border-radius: 50%;" alt="Eduardo Vilaronga"/>
-</a>
-<a href="https://github.com/vpredeus">
-  <img src="https://github.com/vpredeus.png" width="85;" style="border-radius: 50%;" alt="Eduardo Vilaronga"/>
-</a>
-<a href="https://github.com/vitinnsz">
-  <img src="https://github.com/vitinnsz.png" width="85;" style="border-radius: 50%;" alt="Eduardo Vilaronga"/>
-</a>
+**Painel administrativo (`/admin`)**
 
-### Motivação
+- Autenticação com perfis `ADMIN` e `EDITOR`; as permissões são impostas pelo backend.
+- Administração de patrimônios, regiões, exposições, novidades, imagens, documentos e referências.
+- Edição contextual na própria ficha pública, por modais administrativos.
+- Gestão de usuários, troca de senha, histórico de alterações (auditoria) e, para `ADMIN`, indicadores de Feedback.
+- Dashboard com indicadores do acervo e, quando habilitadas, métricas de visualizações.
 
-O projeto tem como objetivo desenvolver um sistema digital de divulgação, valorização e preservação do patrimônio histórico e cultural do município de Guarulhos. A solução permite que os usuários visualizem, por meio de recursos interativos como mapa e organização de conteúdos históricos, os principais patrimônios da cidade e acessem informações relevantes sobre cada local — sua história, importância cultural, localização e demais características.
+Os limites de cada perfil estão em [Autenticação e sessões](backend/docs/AUTENTICACAO.md) e em [Segurança](backend/docs/SEGURANCA.md). O que está implementado, aguardando homologação, planejado ou apenas proposto está em [Planejamento](docs/PLANEJAMENTO.md).
 
-Com isso, a plataforma busca:
-
-- Aproximar a população, especialmente o público jovem, da memória cultural e artística do município;
-- Incentivar o turismo cultural e promover a conscientização sobre a importância dos espaços históricos;
-- Contribuir para a preservação da história da cidade por meio da tecnologia.
-
-Como resultado, espera-se disponibilizar uma ferramenta de fácil utilização, acessível e organizada, que centralize informações sobre os patrimônios históricos, documentos e conteúdos culturais em um único ambiente digital — proporcionando uma experiência mais interativa e permitindo que os usuários conheçam melhor a história de Guarulhos.
-
-### Justificativa
-
-O projeto surge da necessidade de preservar, organizar e facilitar o acesso à história e ao patrimônio histórico e cultural da cidade de Guarulhos. Em um momento especial como o aniversário do município, o projeto busca valorizar a história da cidade, destacando seus patrimônios históricos, culturais e arquitetônicos, além de aproximar a população de sua própria história.
-
-O cenário atual apresenta alguns desafios que motivam a criação da plataforma:
-
-- Informações sobre os patrimônios da cidade estão espalhadas em diferentes fontes, dificultando o acesso da população ao conhecimento histórico;
-- Documentos, imagens, curiosidades e conteúdos culturais não estão reunidos em um único ambiente;
-- Falta uma ferramenta acessível que aproxime moradores, estudantes e visitantes da história do município.
-
-Ao reunir esse conteúdo em uma plataforma digital única, o projeto contribui para a preservação da memória de Guarulhos e utiliza a tecnologia como ferramenta de educação e valorização cultural, permitindo que a população entenda melhor a importância de seus patrimônios.
-
----
-
-## 📌 Funcionalidades Principais
-
-- **🗺️ Mapeamento Interativo & Rotas:** Geolocalização dos bens patrimoniais em Guarulhos utilizando a API do Google Maps com suporte a traçamento de rotas históricas.
-- **🔍 Pesquisa & Filtros Avançados:** Filtros dinâmicos por categoria (arquitetônico, imaterial, natural), época histórica, bairro e estado de conservação.
-- **📊 Painel Estatístico & Análises:** Gráficos interativos para análise de visitação, tombamentos e distribuição geográfica dos patrimônios.
-- **🌐 Consumo de API REST:** Comunicação completa com a API backend para busca performática e persistência de dados.
-- **🎨 Estilização Customizada:** Interface responsiva construída com CSS puro, sem dependência de frameworks visuais.
-
----
-
-## 🛠️ Tecnologias Utilizadas
-
-### Frontend & Interface
-
-- **React.js (19.2):** Biblioteca base para construção da interface baseada em componentes.
-- **JavaScript (ES2026) / HTML5 / CSS3:** Base da aplicação.
-- **CSS Puro (Arquitetura Modular):** Estilização sem frameworks externos, utilizando CSS Variables para temas e layouts flexíveis (Flexbox e CSS Grid).
-
-### Bibliotecas e Dependências
-
-| Biblioteca                                     | Finalidade                                                                                          |
-| ---------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `@react-google-maps/api`                       | Integração do Google Maps SDK no React (marcadores, janelas de informação e rotas)                  |
-| `axios`                                        | Cliente HTTP para consumo das rotas REST da API backend                                             |
-| `recharts` (ou `chart.js` + `react-chartjs-2`) | Visualização de dados estatísticos através de gráficos dinâmicos                                    |
-| `react-icons`                                  | Biblioteca de ícones vetoriais leves                                                                |
-| `react-router-dom`                             | Gerenciamento de rotas e navegação de páginas (Home, Detalhes do Patrimônio, Dashboard Estatístico) |
-
-### Backend & API
-
-- **API RESTful:** Node.js com Express (código em `backend/src`).
-- **Banco de Dados:** MySQL, com queries feitas direto pelo pacote `mysql2` (sem ORM).
-
-> 💡 **Nota:** as bibliotecas de gráficos (`recharts` ou `chart.js`) ainda não foram adotadas, o dashboard estatístico da home usa só os dados que já vêm da API.
-
----
-
-## 📐 Arquitetura do Sistema
+## Arquitetura resumida
 
 ```text
-┌─────────────────────────────────────────────────────────┐
-│                    React Frontend                       │
-│ (UI Components, Pure CSS, Google Maps API, Recharts)    │
-└───────────────────────────┬─────────────────────────────┘
-                             │  HTTP / JSON (REST API)
-┌───────────────────────────▼─────────────────────────────┐
-│                    Backend Server                        │
-│      (Controllers, Routing, Auth & Geolocation)         │
-└───────────────────────────┬─────────────────────────────┘
-                             │  Queries / ORM
-┌───────────────────────────▼─────────────────────────────┐
-│                       Database                            │
-│               (Patrimônios, Rotas, Usuários)             │
-└─────────────────────────────────────────────────────────┘
+Navegador ── React (Vite) ──► Nginx ──► API Express ──► PostgreSQL
+                                  │          │
+                                  │          └── volume de uploads (UPLOAD_ROOT)
+                                  └── arquivos estáticos do frontend
 ```
 
----
+- **Frontend** (`frontend/`): SPA React com roteamento no cliente, contextos de autenticação e acervo, serviços HTTP baseados em Axios e módulos administrativos por funcionalidade.
+- **Backend** (`backend/`): API REST em Express 5 com validação Zod, autenticação Bearer com sessões renováveis, autorização por perfil, auditoria transacional e contrato OpenAPI em `/api/docs`.
+- **Banco** (`backend/prisma/`): PostgreSQL gerenciado por Prisma, com migrations versionadas em duas trilhas que **não devem ser misturadas** (ver [Banco de dados](backend/docs/BANCO-DADOS.md)).
+- **Infraestrutura** (`docker-compose.yml`, `infra/`): Docker Compose com serviços `db`, `migrate`, `backend` e `frontend` (Nginx), além de arquivos de apoio para testes isolados.
 
-## 🚀 Como Executar o Projeto
+Visão detalhada: [docs/ARQUITETURA.md](docs/ARQUITETURA.md).
 
-### 🐳 Com Docker (recomendado, um comando só)
+## Tecnologias
 
-Não precisa instalar Node, MySQL nem nada localmente. Só o [Docker](https://www.docker.com/) e o Docker Compose.
+| Camada | Tecnologia |
+| --- | --- |
+| Frontend | React 19, React Router 7, Axios, Recharts, Heroicons, `@react-google-maps/api`; Vite e Vitest |
+| Backend | Node.js 24, Express 5, Prisma 7 com `@prisma/adapter-pg`, Zod, bcrypt, jsonwebtoken, Busboy, Swagger UI |
+| Banco | PostgreSQL 18.6 no desenvolvimento local documentado; PostgreSQL 17 no Compose e CI |
+| Infraestrutura | Docker Compose, Nginx |
+| Mapa | Google Maps JavaScript API (chave de navegador restrita por origem) |
+
+As versões exatas estão em `backend/package.json` e `frontend/package.json`. A imagem do Compose do banco é `postgres:17-alpine`; os validadores locais que criam clusters temporários usam, por padrão, a variável `PG_BIN` (padrão do Windows: PostgreSQL 18), conforme descrito em [Qualidade](docs/QUALIDADE.md).
+
+## Execução rápida
+
+Pré-requisitos: Node.js 24, npm e PostgreSQL (18.6 no ambiente local documentado; 17 no Compose/CI). Os arquivos `.env.example` contêm apenas exemplos; **nunca** os trate como credenciais válidas.
+
+**Demonstração sem banco e sem credenciais** (dados fictícios, descartados ao reiniciar):
 
 ```bash
-git clone https://github.com/<usuario>/<repositorio>.git
-cd <repositorio>
-docker compose up --build
+cd backend && npm ci && MOCK_DATA=true npm start   # API em http://localhost:3333/api
+cd frontend && npm ci && npm run dev               # site em http://localhost:5173
 ```
 
-Pronto, abra **http://localhost:8090** e o front já está no ar. Isso sobe três containers:
+No Windows (`cmd.exe`), execute `set "MOCK_DATA=true"` e depois `npm start`. Detalhes, contas fictícias e limitações: [Modo de demonstração](backend/docs/DEMONSTRACAO.md).
 
-- **`mysql`**, banco MySQL já criado e semeado (tabelas `usuarios` e `patrimonios`), a partir de `db/init.sql`.
-- **`backend`**, API Express que fala com o MySQL, código em `backend/src`.
-- **`frontend`**, o React já buildado, servido por Nginx na porta 80 do container (mapeada para `8090` na sua máquina), com `/api` já configurado pra apontar pro backend, sem CORS, sem nada a mais pra configurar.
+**Ambiente real:** exige banco autorizado, backup e conferência da trilha de migrations. Siga [Desenvolvimento](docs/DESENVOLVIMENTO.md) e, para Docker, [Implantação](docs/IMPLANTACAO.md).
 
-Login de teste no painel admin (`/admin/login`), que hoje permite criar, editar e apagar usuários e patrimônios (mais detalhes na seção "Painel Administrativo" logo abaixo):
+> Em instalação já existente, **não** execute `migrate reset`, `db push`, seeds ou `docker compose down -v` apenas para iniciar o projeto.
 
-| E-mail                               | Senha        | Perfil  |
-| ------------------------------------ | ------------ | ------- |
-| `admin@guarulhos.sp.gov.servidor.br` | `admin123`   | admin   |
-| `tecnico@guarulhos.sp.gov.br`        | `tecnico123` | tecnico |
+## Documentação
 
-Para customizar portas ou senhas, copie `.env.example` para `.env` na raiz antes do `docker compose up` (veja as variáveis disponíveis no próprio arquivo). Para derrubar tudo: `docker compose down` (adicione `-v` para apagar também os dados do MySQL).
+| Assunto | Documento |
+| --- | --- |
+| Índice geral | [docs/README.md](docs/README.md) |
+| Arquitetura | [docs/ARQUITETURA.md](docs/ARQUITETURA.md) |
+| Desenvolvimento local | [docs/DESENVOLVIMENTO.md](docs/DESENVOLVIMENTO.md) |
+| Implantação e operação | [docs/IMPLANTACAO.md](docs/IMPLANTACAO.md) |
+| Testes e validação | [docs/QUALIDADE.md](docs/QUALIDADE.md) |
+| Estado e planejamento | [docs/PLANEJAMENTO.md](docs/PLANEJAMENTO.md) |
+| Backend (guias por tema) | [backend/README.md](backend/README.md) · [backend/docs/README.md](backend/docs/README.md) |
+| Frontend | [frontend/README.md](frontend/README.md) · [frontend/docs/README.md](frontend/docs/README.md) |
+| Identidade visual | [frontend/BRANDING.md](frontend/BRANDING.md) |
+| Evidências técnicas | [reports/README.md](reports/README.md) |
 
-### Rodando sem Docker (manual)
+## Contribuição
 
-#### Pré-requisitos
+1. Crie uma branch a partir da branch de desenvolvimento vigente.
+2. Altere o código e a documentação correspondente no mesmo conjunto de mudanças.
+3. Execute lint, testes e build conforme [Qualidade](docs/QUALIDADE.md).
+4. Abra um *pull request* descrevendo o escopo e as validações realizadas.
 
-- [Node.js](https://nodejs.org/) 24.x (LTS) ou superior
-- Gerenciador de pacotes `npm` ou `yarn`
-- Chave de API do [Google Maps Platform](https://developers.google.com/maps) _(opcional, sem ela o mapa cai automaticamente em modo mockup)_
-- MySQL rodando localmente (ou use só `docker compose up mysql` para subir apenas o banco)
+## Licença e autoria
 
-#### Instalação
+O repositório e os metadados do backend adotam a [licença MIT](LICENSE).
 
-```bash
-# Clone o repositório
-git clone https://github.com/<usuario>/<repositorio>.git
-cd <repositorio>
+Projeto acadêmico voltado à valorização do patrimônio histórico e cultural de Guarulhos.
 
-# Instale as dependências do frontend
-cd frontend
-npm install
+## Equipe de desenvolvimento
 
-# Instale as dependências do backend
-cd ../backend
-npm install
-```
-
-### Variáveis de Ambiente
-
-Cada pacote tem seu próprio `.env.example`. Nenhuma variável é obrigatória
-para rodar localmente (os padrões já funcionam), mas copiar o arquivo deixa
-claro o que dá pra configurar:
-
-```bash
-cp frontend/.env.example frontend/.env.local
-cp backend/.env.example backend/.env
-```
-
-- `frontend/.env.example`: chave do Google Maps (opcional) e a URL do
-  backend, que o Vite exige vir prefixada com `VITE_`.
-- `backend/.env.example`: porta do servidor e credenciais do MySQL.
-
-### Executando em desenvolvimento
-
-```bash
-# Banco de dados (só precisa disso se não tiver um MySQL local)
-docker compose up mysql
-
-# Backend, em um terminal
-cd backend
-npm run dev
-
-# Frontend, em outro terminal
-cd frontend
-npm run dev
-```
-
-O frontend sobe com o Vite, então o terminal mostra o endereço exato (por padrão é `http://localhost:5173`), consumindo a API em `http://localhost:4000`.
-
----
-
-## 🔐 Painel Administrativo
-
-Existe uma área administrativa em `/admin`, protegida por login, onde é
-possível gerenciar os usuários que têm acesso ao painel e o catálogo de
-patrimônios que aparece no site público. Ela usa exatamente os mesmos
-dados do MySQL que o site público lê, então criar ou editar um patrimônio
-por lá reflete na hora nas páginas de Patrimônios, Mapa e na Home.
-
-Por enquanto existe só um perfil com acesso de verdade ao painel, o
-`admin`. Já existe um segundo perfil, `tecnico`, cadastrado no banco desde
-já (pensando num controle de permissões maior mais pra frente), mas ele
-ainda não tem nenhuma tela liberada, só consegue fazer login.
-
-**Onde encontrar cada parte, se for mexer nisso:**
-
-- `backend/src/middlewares/authMiddleware.js`: quem decide se uma
-  requisição pode ou não chegar numa rota de admin.
-- `backend/src/routes/adminUsuarioRoutes.js` e `adminPatrimonioRoutes.js`:
-  as rotas protegidas em si.
-- `frontend/src/features/admin/`: todo o painel do lado do front, desde a
-  tela de login até as páginas de gerenciamento.
-- `frontend/src/context/AuthContext.jsx`: tem uma explicação bem detalhada
-  de como o login funciona hoje (é um mock) e o que precisa mudar quando
-  virar autenticação de verdade.
-
----
-
-## 📂 Estrutura do Projeto
-
-```text
-portal-PrefGuaurlhos/
-├── docker-compose.yml       # Sobe mysql + backend + frontend com um comando
-├── db/
-│   └── init.sql             # Schema e dados de teste do MySQL
-├── frontend/
-│   └── src/
-│       ├── assets/          # Imagens, ícones e vetores usados nos componentes
-│       ├── components/      # Componentes globais (ex.: Navbar, Footer)
-│       ├── context/         # AuthContext e PatrimoniosContext (estado global)
-│       ├── features/
-│       │   ├── admin/       # Painel administrativo: login, layout, páginas de
-│       │   │   │           # gerenciamento de usuários e patrimônios
-│       │   │   ├── components/
-│       │   │   └── pages/
-│       │   └── mapa/        # Mapa interativo (filtros, cards, integração com o Google Maps)
-│       ├── pages/           # Páginas públicas do site (Inicio, Mapa, Patrimonios, ...)
-│       ├── services/        # api.js (axios), fakeApi.js e adminApi.js
-│       └── styles/          # CSS global e variáveis compartilhadas
-└── backend/
-    └── src/
-        ├── config/          # Conexão com o MySQL
-        ├── controllers/     # Recebem a requisição e chamam o service certo
-        ├── services/        # Regras de negócio e queries no banco
-        ├── routes/          # Endpoints da API, públicos e de admin
-        ├── middlewares/     # Como o exigirAdmin, que protege as rotas de admin
-        └── server.js
-```
-
----
-
-## 🗺️ Roadmap
-
-- [x] Cadastro e edição de patrimônios via painel administrativo
-- [ ] Upload de imagens (hoje o admin informa uma URL de imagem, não faz upload de arquivo)
-- [ ] Autenticação de verdade (sessão por cookie, senha com hash), veja o aviso em `frontend/src/context/AuthContext.jsx`
-- [ ] Segundo nível de permissão (`tecnico`) com acesso a algumas telas do admin
-- [ ] Filtros avançados por bairro, época e categoria
-- [ ] Dashboard estatístico com exportação de relatórios
-- [ ] Versão mobile-first / PWA
-
----
-
-## 🤝 Contribuindo
-
-Contribuições são bem-vindas! Para contribuir:
-
-1. Faça um fork do projeto
-2. Crie uma branch para sua feature (`git checkout -b feature/nova-funcionalidade`)
-3. Commit suas alterações (`git commit -m 'Adiciona nova funcionalidade'`)
-4. Envie para a branch (`git push origin feature/nova-funcionalidade`)
-5. Abra um Pull Request
-
----
-
-## 📄 Licença
-
-Este projeto está sob a licença MIT. Consulte o arquivo `LICENSE` para mais detalhes.
-
----
-
-## 👥 Autores
-
-Desenvolvido como parte de um projeto acadêmico voltado à valorização do patrimônio histórico e cultural de Guarulhos.
+<!-- prettier-ignore -->
+<p align="center">
+  <a href="https://github.com/Rafa-A-Brito"><img src="https://github.com/Rafa-A-Brito.png?size=160" width="80" alt="Rafael Brito" title="Rafael Brito"/></a>
+  <a href="https://github.com/f3rcar"><img src="https://github.com/f3rcar.png?size=160" width="80" alt="Fernando Cardoso" title="Fernando Cardoso"/></a>
+  <a href="https://github.com/enzo-dutra"><img src="https://github.com/enzo-dutra.png?size=160" width="80" alt="Enzo Dutra" title="Enzo Dutra"/></a>
+  <a href="https://github.com/itsanapaula"><img src="https://github.com/itsanapaula.png?size=160" width="80" alt="Ana Paula" title="Ana Paula"/></a>
+  <a href="https://github.com/gimenes77"><img src="https://github.com/gimenes77.png?size=160" width="80" alt="Henrique Bezerra" title="Henrique Bezerra"/></a>
+  <a href="https://github.com/vilarongadiaseduardo-glitch"><img src="https://github.com/vilarongadiaseduardo-glitch.png?size=160" width="80" alt="Eduardo Vilaronga" title="Eduardo Vilaronga"/></a>
+  <a href="https://github.com/arthuraugustocavalcante"><img src="https://github.com/arthuraugustocavalcante.png?size=160" width="80" alt="Arthur Augusto" title="Arthur Augusto"/></a>
+  <a href="https://github.com/vpredeus"><img src="https://github.com/vpredeus.png?size=160" width="80" alt="João Victor Predeus" title="João Victor Predeus"/></a>
+  <a href="https://github.com/vitinnsz"><img src="https://github.com/vitinnsz.png?size=160" width="80" alt="Victor Santos" title="Victor Santos"/></a>
+</p>

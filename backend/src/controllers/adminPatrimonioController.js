@@ -1,52 +1,30 @@
-import * as patrimonioService from "../services/patrimonioService.js";
-import { validarPatrimonio } from "../utils/validadores.js";
+import { patrimonio as service } from "../services/index.js";
 
-export async function criar(req, res, next) {
-  try {
-    const erros = validarPatrimonio(req.body);
-    if (erros.length) {
-      return res.status(400).json({ erros });
-    }
-
-    const patrimonio = await patrimonioService.criarPatrimonio(req.body);
-    res.status(201).json(patrimonio);
-  } catch (err) {
-    next(err);
-  }
+export async function list(req, res) {
+    res.json({ success: true, data: await service.listAdminPatrimonios(req.validatedQuery) });
 }
 
-export async function atualizar(req, res, next) {
-  try {
-    const erros = validarPatrimonio(req.body);
-    if (erros.length) {
-      return res.status(400).json({ erros });
-    }
-
-    const patrimonio = await patrimonioService.atualizarPatrimonio(
-      req.params.id,
-      req.body,
-    );
-
-    if (!patrimonio) {
-      return res.status(404).json({ erro: "Patrimônio não encontrado." });
-    }
-
-    res.json(patrimonio);
-  } catch (err) {
-    next(err);
-  }
+export async function detail(req, res) {
+    res.json({ success: true, data: await service.getAdminPatrimonio(req.validatedParams.id) });
 }
 
-export async function excluir(req, res, next) {
-  try {
-    const removido = await patrimonioService.excluirPatrimonio(req.params.id);
+export async function update(req, res) {
+    res.json({
+        success: true,
+        data: await service.updatePatrimonio(req.validatedParams.id, req.body, req.user),
+    });
+}
 
-    if (!removido) {
-      return res.status(404).json({ erro: "Patrimônio não encontrado." });
-    }
+export async function publish(req, res) {
+    res.json({
+        success: true,
+        data: await service.changePatrimonioStatus(req.validatedParams.id, "PUBLICADO", req.user),
+    });
+}
 
-    res.status(204).send();
-  } catch (err) {
-    next(err);
-  }
+export async function archive(req, res) {
+    res.json({
+        success: true,
+        data: await service.changePatrimonioStatus(req.validatedParams.id, "ARQUIVADO", req.user),
+    });
 }

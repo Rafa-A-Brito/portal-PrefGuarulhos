@@ -10,57 +10,28 @@ import {
   ArrowRightIcon,
 } from "@heroicons/react/24/outline";
 import { usePatrimoniosContext } from "../../hooks/usePatrimoniosContext";
+import { listarExposicoes, listarNovidades } from "../../services/conteudoApi";
+import { useConteudoPublico } from "../../hooks/useConteudoPublico";
+import EstadoConteudo from "../../components/EstadoConteudo";
+import ImagemPatrimonio from "../../components/ImagemPatrimonio";
 import {
-  noticiasSetembro,
-  eventosOutubro,
-} from "../../features/mocks/novidadesMock";
+  AvisoEdicaoConteudo,
+  BotaoEditarConteudo,
+  EdicaoConteudoPublicaProvider,
+} from "../../components/EdicaoConteudoPublico/EdicaoConteudoPublico";
 
-/**
- * NOVIDADES E AGENDA
- * -------------------------------------------------------------------------
- * Os dados ficam em mocks/novidadesMock.js e são compartilhados com a página
- * ConhecaMaisDetalhes. Aqui só se decide o que aparece em cada posição:
- *   [0] destaque grande | [1] segundo destaque | [2..] linha de cards
- *   lateral: agenda de outubro
- * "Leia mais" abre a página de detalhes já rolando até o item (#id).
- */
-const PORTAL_PREFEITURA = "https://www.guarulhos.sp.gov.br";
 const ROTA_DETALHES = "/conheca-mais/detalhes";
-
-/**
- * EXPOSIÇÕES E ARTISTAS EM DESTAQUE
- * -------------------------------------------------------------------------
- * Conteúdo de exemplo/placeholder (mantido como estava). Antes de publicar,
- * troque "bio" e "imagem" pelo material real da Secretaria de Cultura.
- */
-const exposicoes = [
-  {
-    id: "expo-roberto-farias",
-    periodo: "Em cartaz",
-    titulo: "Mostra individual — Roberto Farias",
-    artista: "Roberto Faria",
-    local: "Centro Cultural de Guarulhos",
-    bio: "Artista convidado desta edição. [Substituir por biografia oficial fornecida pela Secretaria de Cultura.]",
-    imagem: "/src/assets/exposicoes/roberto_farias.jpg",
-    ctaSaibaMais: PORTAL_PREFEITURA,
-  },
-  {
-    id: "expo-coletiva-bairros",
-    periodo: "Próxima edição",
-    titulo: "Coletiva de artistas dos bairros",
-    artista: "Diversos artistas locais",
-    local: "A definir",
-    bio: "Mostra coletiva reunindo produção de artistas visuais ligados aos Pontos de Cultura do município. [Conteúdo de exemplo — atualizar com a programação real.]",
-    imagem: "/src/assets/exposicoes/coletiva_bairros.jpg",
-    ctaSaibaMais: PORTAL_PREFEITURA,
-  },
-];
-
-/**
- * E-mail de contato do CTA "Quero expor meu trabalho". Endereço ilustrativo:
- * troque pelo canal real da Secretaria de Cultura antes de publicar.
- */
 const EMAIL_CULTURA = "cultura@guarulhos.sp.gov.br";
+// A agenda da home mostra só os próximos eventos; o resto fica na página de detalhes.
+const MAX_EVENTOS_AGENDA = 4;
+
+// "YYYY-MM-DD" de hoje no fuso local (toISOString usaria UTC e viraria o dia à noite).
+function hojeISO() {
+  const d = new Date();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${mm}-${dd}`;
+}
 
 // "2025-05-16" -> "16 de maio de 2025". O "T12:00:00" evita que o fuso
 // horário empurre a data para o dia anterior.
@@ -78,6 +49,7 @@ function esconderImagemQuebrada(e) {
 }
 
 function NoticiaImagem({ noticia }) {
+  if (!noticia.imagem) return null;
   return (
     <figure className="noticia-figure">
       <img
@@ -88,6 +60,15 @@ function NoticiaImagem({ noticia }) {
       />
     </figure>
   );
+}
+
+// Rola até a seção e leva o foco ao título, para teclado e leitor de tela.
+function irPara(e, id) {
+  const alvo = document.getElementById(id);
+  if (!alvo) return;
+  e.preventDefault();
+  alvo.scrollIntoView();
+  alvo.querySelector("h2, h3")?.focus({ preventScroll: true });
 }
 
 function NoticiaTag({ children }) {
@@ -115,85 +96,79 @@ export default function ConhecaMais() {
   const navigate = useNavigate();
   const { estatisticas, carregando } = usePatrimoniosContext();
 
-  const [destaque, segundo, ...demais] = noticiasSetembro;
+  const novidades = useConteudoPublico(listarNovidades);
+  const exposicoesEstado = useConteudoPublico(listarExposicoes);
+  const exposicoes = exposicoesEstado.itens;
+  const noticias = novidades.itens.filter((item) => item.tipo === "NOTICIA");
+  const todosEventos = novidades.itens.filter((item) => item.tipo === "EVENTO");
+  // Próximos eventos primeiro (do mais perto para o mais longe); se não houver
+  // nenhum futuro, mostra os mais recentes para a agenda não ficar vazia.
+  const hoje = hojeISO();
+  const futuros = todosEventos
+    .filter((e) => e.data >= hoje)
+    .sort((a, b) => a.data.localeCompare(b.data));
+  const eventosOrdenados = futuros.length
+    ? futuros
+    : [...todosEventos].sort((a, b) => b.data.localeCompare(a.data));
+  const eventos = eventosOrdenados.slice(0, MAX_EVENTOS_AGENDA);
+  const eventosRestantes = todosEventos.length - eventos.length;
+  const [destaque, segundo, ...demais] = noticias;
 
-  return (
-    <div>
-      <div className="page-hero">
-        <h1>Conheça mais sobre o projeto</h1>
+  // Contagens no topo só aparecem com dados reais já carregados da API.
+  const pronto = (estado) =>
+    !estado.carregando &&
+    !estado.erro &&
+    !estado.itens.some((i) => i.demonstracao);
+  const atalhos = [
+    {
+      id: "novidades",
+      rotulo: "Notícias",
+      qtd: pronto(novidades) ? noticias.length : null,
+    },
+    {
+      id: "agenda",
+      rotulo: "Eventos",
+      qtd: pronto(novidades) ? todosEventos.length : null,
+    },
+    {
+      id: "exposicoes",
+      rotulo: "Exposições",
+      qtd: pronto(exposicoesEstado) ? exposicoes.length : null,
+    },
+  ];
+
+  const conteudo = (
+    <div className="conheca-mais">
+      <div className="page-hero cm-hero">
+        <span className="cm-eyebrow">Cultura em Guarulhos</span>
+        <h1>Notícias, eventos e exposições de Guarulhos</h1>
         <p>
-          Um mapeamento colaborativo da memória histórica e cultural de
-          Guarulhos, feito para aproximar a população da própria história.
+          Acompanhe as novidades, a agenda de eventos, as exposições e os
+          artistas que movimentam a vida cultural da cidade.
         </p>
+        <nav aria-label="Nesta página">
+          <ul className="cm-atalhos">
+            {atalhos.map((a) => (
+              <li key={a.id}>
+                <a href={`#${a.id}`} onClick={(e) => irPara(e, a.id)}>
+                  {a.rotulo}
+                  {a.qtd !== null && <strong>{a.qtd}</strong>}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
       </div>
 
-      <section className="sobre" style={{ marginTop: 0 }}>
-        <div className="sobre-inner">
-          <div className="sobre-layout">
-            <div className="sobre-intro">
-              <h2>Nossa missão</h2>
-              <p>
-                Cada praça, igreja e casarão de Guarulhos guarda uma história.
-                Este portal existe para que ela seja conhecida, cuidada e
-                passada adiante.
-              </p>
-            </div>
-
-            <div className="sobre-missoes">
-              <div className="missao-item">
-                <div className="missao-icon">
-                  <AcademicCapIcon width={24} height={24} />
-                </div>
-
-                <div className="missao-content">
-                  <h3>Educar</h3>
-                  <p>
-                    Transformar a história da cidade em algo que dá vontade de
-                    aprender, para estudantes, professores e qualquer pessoa
-                    curiosa.
-                  </p>
-                </div>
-              </div>
-
-              <div className="missao-item">
-                <div className="missao-icon">
-                  <SparklesIcon width={24} height={24} />
-                </div>
-
-                <div className="missao-content">
-                  <h3>Preservar</h3>
-                  <p>
-                    Reunir fotos, documentos e curiosidades de cada bem tombado
-                    num só lugar, para que nada se perca com o tempo.
-                  </p>
-                </div>
-              </div>
-
-              <div className="missao-item">
-                <div className="missao-icon">
-                  <UsersIcon width={24} height={24} />
-                </div>
-
-                <div className="missao-content">
-                  <h3>Conectar</h3>
-                  <p>
-                    Aproximar moradores e visitantes dos lugares que fazem
-                    Guarulhos ser Guarulhos, e dar um bom motivo para
-                    conhecê-los de perto.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* ===== Novidades ===== */}
-      <section className="sobre">
+      <section id="novidades" className="sobre">
         <div className="sobre-inner">
           <div className="section-head">
             <div>
-              <h2>Novidades</h2>
+              <span className="cm-eyebrow">Notícias e agenda</span>
+              <h2 tabIndex={-1} data-edicao-foco="novidades">
+                Novidades
+              </h2>
               <p className="sub">
                 Notícias recentes e a agenda de eventos nos patrimônios e nas
                 comunidades de Guarulhos.
@@ -201,10 +176,12 @@ export default function ConhecaMais() {
             </div>
           </div>
 
+          <EstadoConteudo estado={novidades} nome="novidades" />
+          <AvisoEdicaoConteudo recurso="novidades" />
           <div className="noticias">
             <div className="noticias-main">
               <div className="noticias-top">
-                {[destaque, segundo].map((n) => (
+                {[destaque, segundo].filter(Boolean).map((n) => (
                   <article
                     key={n.id}
                     className="noticia-card noticia-card--destaque"
@@ -218,6 +195,11 @@ export default function ConhecaMais() {
                       <h3>{n.titulo}</h3>
                       <p>{n.resumo}</p>
                       <NoticiaLink noticia={n} />
+                      <BotaoEditarConteudo
+                        recurso="novidades"
+                        item={n}
+                        foco="novidades"
+                      />
                     </div>
                   </article>
                 ))}
@@ -237,16 +219,27 @@ export default function ConhecaMais() {
                       <h3>{n.titulo}</h3>
                       <p>{n.resumo}</p>
                       <NoticiaLink noticia={n} />
+                      <BotaoEditarConteudo
+                        recurso="novidades"
+                        item={n}
+                        foco="novidades"
+                      />
                     </div>
                   </article>
                 ))}
               </div>
             </div>
 
-            <aside className="noticias-side" aria-label="Agenda de outubro">
-              <h3>Agenda de outubro</h3>
+            <aside
+              id="agenda"
+              className="noticias-side"
+              aria-label="Agenda de eventos"
+            >
+              <h3 tabIndex={-1} data-edicao-foco="agenda">
+                Agenda de eventos
+              </h3>
               <ul>
-                {eventosOutubro.map((e) => (
+                {eventos.map((e) => (
                   <li key={e.id}>
                     <Link to={`${ROTA_DETALHES}#${e.id}`} className="ultima">
                       <span className="ultima-data">
@@ -258,11 +251,19 @@ export default function ConhecaMais() {
                         <span className="noticia-data">{e.tag}</span>
                       </div>
                     </Link>
+                    <BotaoEditarConteudo
+                      recurso="novidades"
+                      item={e}
+                      foco="agenda"
+                      className="edicao-publica--agenda"
+                    />
                   </li>
                 ))}
               </ul>
-              <Link className="noticias-todas" to={`${ROTA_DETALHES}#outubro`}>
-                Ver agenda completa
+              <Link className="noticias-todas" to={ROTA_DETALHES}>
+                {eventosRestantes > 0
+                  ? `Veja mais ${eventosRestantes} ${eventosRestantes === 1 ? "evento" : "eventos"}`
+                  : "Ver agenda completa"}
                 <ArrowRightIcon width={14} height={14} />
               </Link>
             </aside>
@@ -277,11 +278,14 @@ export default function ConhecaMais() {
       </section>
 
       {/* ===== Exposições e artistas em destaque ===== */}
-      <section className="sobre">
+      <section id="exposicoes" className="sobre cm-expo">
         <div className="sobre-inner">
           <div className="section-head">
             <div>
-              <h2>Exposições e artistas em destaque</h2>
+              <span className="cm-eyebrow">Exposições e artistas</span>
+              <h2 tabIndex={-1} data-edicao-foco="exposicoes">
+                Exposições e artistas em destaque
+              </h2>
               <p className="sub">
                 Mostras em cartaz e artistas locais apoiados pela política
                 cultural do município.
@@ -289,11 +293,19 @@ export default function ConhecaMais() {
             </div>
           </div>
 
-          <div className="expo-grid">
+          <EstadoConteudo estado={exposicoesEstado} nome="exposições" />
+          <AvisoEdicaoConteudo recurso="exposicoes" />
+          <div
+            className={`expo-grid${exposicoes.length === 1 ? " cm-expo-grid--unica" : exposicoes.length === 2 ? " cm-expo-grid--dupla" : ""}`}
+          >
             {exposicoes.map((e) => (
               <article key={e.id} className="expo-card">
                 <figure>
-                  <img src={e.imagem} alt={e.titulo} loading="lazy" />
+                  <ImagemPatrimonio
+                    src={e.imagem}
+                    alt={e.titulo}
+                    loading="lazy"
+                  />
                 </figure>
                 <div className="expo-card-body">
                   <span className="periodo">{e.periodo}</span>
@@ -301,16 +313,23 @@ export default function ConhecaMais() {
                   <span className="artista">{e.artista}</span>
                   <span className="local">{e.local}</span>
                   <p>{e.bio}</p>
-                  <div className="expo-cta-row">
-                    <a
-                      className="btn-solid"
-                      href={e.ctaSaibaMais}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                    >
-                      Saiba mais
-                    </a>
-                  </div>
+                  {e.ctaSaibaMais && (
+                    <div className="expo-cta-row">
+                      <a
+                        className="btn-solid"
+                        href={e.ctaSaibaMais}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Saiba mais
+                      </a>
+                    </div>
+                  )}
+                  <BotaoEditarConteudo
+                    recurso="exposicoes"
+                    item={e}
+                    foco="exposicoes"
+                  />
                 </div>
               </article>
             ))}
@@ -372,6 +391,68 @@ export default function ConhecaMais() {
           </div>
         </div>
       </section>
+
+      {/* ===== Nossa missão: seção secundária, compacta ===== */}
+      <section className="sobre cm-missao" aria-labelledby="cm-missao-titulo">
+        <div className="sobre-inner">
+          <div className="cm-missao-intro">
+            <span className="cm-eyebrow">Conheça mais sobre o projeto</span>
+            <h2 id="cm-missao-titulo">Nossa missão</h2>
+            <p>
+              Um mapeamento colaborativo da memória histórica e cultural de
+              Guarulhos, feito para aproximar a população da própria história.
+            </p>
+            <p>
+              Cada praça, igreja e casarão de Guarulhos guarda uma história.
+              Este portal existe para que ela seja conhecida, cuidada e passada
+              adiante.
+            </p>
+          </div>
+
+          <ul className="cm-pilares">
+            <li className="cm-pilar cm-pilar--azul">
+              <AcademicCapIcon width={24} height={24} aria-hidden="true" />
+              <h3>Educar</h3>
+              <p>
+                Transformar a história da cidade em algo que dá vontade de
+                aprender, para estudantes, professores e qualquer pessoa
+                curiosa.
+              </p>
+            </li>
+            <li className="cm-pilar cm-pilar--verde">
+              <SparklesIcon width={24} height={24} aria-hidden="true" />
+              <h3>Preservar</h3>
+              <p>
+                Reunir fotos, documentos e curiosidades de cada bem tombado num
+                só lugar, para que nada se perca com o tempo.
+              </p>
+            </li>
+            <li className="cm-pilar cm-pilar--laranja">
+              <UsersIcon width={24} height={24} aria-hidden="true" />
+              <h3>Conectar</h3>
+              <p>
+                Aproximar moradores e visitantes dos lugares que fazem Guarulhos
+                ser Guarulhos, e dar um bom motivo para conhecê-los de perto.
+              </p>
+            </li>
+          </ul>
+        </div>
+      </section>
     </div>
+  );
+
+  return (
+    <EdicaoConteudoPublicaProvider
+      remover={{
+        novidades: novidades.removerItem,
+        exposicoes: exposicoesEstado.removerItem,
+      }}
+      recarregar={{
+        novidades: novidades.recarregarSilencioso,
+        exposicoes: exposicoesEstado.recarregarSilencioso,
+      }}
+    >
+      {conteudo}
+    </EdicaoConteudoPublicaProvider>
   );
 }

@@ -49,6 +49,10 @@ web_modules/
 
 # Optional npm cache directory
 .npm
+.npm-cache/
+
+# Local backups preserved when switching branches
+/branch-switch-backup-*/
 
 # Optional eslint cache
 .eslintcache
@@ -142,3 +146,35 @@ vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
 tools/
+docs/
+
+# Guias e contrato OpenAPI versionados.
+!/docs/
+!/backend/docs/
+!/frontend/docs/
+!/backend/src/docs/
+
+# Temporários de agentes, backups e credenciais locais.
+.ai-scratch/
+backups/
+*_backup/
+*.dump
+*.backup
+*.bak
+.pgpass
+pgpass.conf
+.secrets/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+# Versionar somente o workflow revisado; demais arquivos locais continuam ignorados.
+/.github/*
+!/.github/workflows/
+/.github/workflows/*
+!/.github/workflows/predeploy.yml
+AGENTS.md
+
+# Documentos locais preexistentes: preservar a exclusao anterior.
+/docs/VALIDACAO_LOTE06.md
+/docs/dashboard_v2_1_arquitetura_metricas.md
+/docs/etapa-b-correcoes-finais.md

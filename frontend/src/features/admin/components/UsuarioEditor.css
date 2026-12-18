@@ -1,0 +1,11 @@
+/* Particularidades do formulário de usuário; o restante vem de EditorModal.css */
+.editor-modal .usuario-senha {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.editor-modal .usuario-senha .forca-senha {
+  margin-top: 8px;
+  overflow-wrap: anywhere;
+}

@@ -1,5 +1,14 @@
-node_modules
+node_modules/
 .env
 .env.*
 !.env.example
-npm-debug.log*
+coverage/
+*.log
+uploads/
+
+# OpenAPI source modules are code, not generated documentation.
+!src/docs/
+!src/docs/*.js
+
+# Guias temáticos versionados.
+!docs/

@@ -10,15 +10,15 @@ import { useAuth } from "../../../hooks/useAuth";
  * Vale repetir o aviso que já existe no AuthContext: isso só evita que o
  * React desenhe uma tela que a pessoa não deveria ver. Quem garante de
  * verdade que ninguém sem permissão consegue criar, editar ou apagar nada
- * é o middleware exigirAdmin do backend, em
- * backend/src/middlewares/authMiddleware.js.
+ * são os middlewares authenticate e authorize do
+ * backend (backend/src/middlewares/).
  *
  * A prop permissoes é opcional. Se ela não for passada, o único requisito
- * é estar logado. Se for passada (por exemplo, ["admin"]), o perfil do
+ * é estar logado. Se for passada (por exemplo, ["ADMIN"]), o perfil do
  * usuário logado precisa estar nessa lista.
  */
 export default function RotaProtegida({ permissoes }) {
-  const { autenticado, carregando, usuario } = useAuth();
+  const { autenticado, carregando, usuario, motivoSaida } = useAuth();
   const location = useLocation();
 
   if (carregando) {
@@ -28,7 +28,19 @@ export default function RotaProtegida({ permissoes }) {
   if (!autenticado) {
     // O "state: { from }" guarda pra onde a pessoa ia, pra devolver ela
     // pra lá depois que fizer login com sucesso.
-    return <Navigate to="/admin/login" replace state={{ from: location }} />;
+    return (
+      <Navigate
+        to={
+          motivoSaida === "senhaAlterada"
+            ? "/admin/login?senhaAlterada=1"
+            : motivoSaida === "expirou"
+              ? "/admin/login?expirou=1"
+              : "/admin/login"
+        }
+        replace
+        state={{ from: location }}
+      />
+    );
   }
 
   if (permissoes && !permissoes.includes(usuario?.perfil)) {
@@ -38,7 +50,10 @@ export default function RotaProtegida({ permissoes }) {
     // ficaria presa num loop de redirecionamentos.
     return (
       <div className="empty-state">
-        <p>Sua conta ({usuario?.perfil}) não tem permissão para acessar essa área.</p>
+        <p>
+          Sua conta ({usuario?.perfil}) não tem permissão para acessar essa
+          área.
+        </p>
         <Link to="/" className="btn-outline">
           Voltar para o site
         </Link>

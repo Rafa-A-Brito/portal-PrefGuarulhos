@@ -26,6 +26,12 @@
   --shadow-plaque:
     0 1px 0 rgba(43, 37, 92, 0.04), 0 4px 14px rgba(43, 37, 92, 0.08);
   --container: 1180px;
+  --danger: #b3261e; /* erro/validação (único vermelho do sistema) */
+  /* scrollbar */
+  --scroll-size: 8px;
+  --scroll-thumb: var(--blue);
+  --scroll-thumb-hover: var(--indigo);
+  --scroll-track: transparent;
 }
 
 *,
@@ -33,10 +39,44 @@
 *::after {
   box-sizing: border-box;
 }
+
+html {
+  scroll-behavior: smooth;
+}
 html,
 body {
   margin: 0;
   padding: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Scrollbar: padrão moderno (Firefox, Chrome/Edge 121+, Safari 18.2+) */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) var(--scroll-track);
+}
+
+/* Fallback para Safari antigo e WebKit sem suporte ao padrão */
+@supports not (scrollbar-color: auto) {
+  *::-webkit-scrollbar {
+    width: var(--scroll-size);
+    height: var(--scroll-size);
+  }
+  *::-webkit-scrollbar-track {
+    background: var(--scroll-track);
+  }
+  *::-webkit-scrollbar-thumb {
+    background: var(--scroll-thumb);
+    border-radius: 999px;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background: var(--scroll-thumb-hover);
+  }
 }
 
 body {
@@ -83,6 +123,12 @@ input:focus-visible {
   outline-offset: 2px;
 }
 
+/* Apenas o destino temporário de foco após troca de página. */
+[data-foco-pagina]:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
 @keyframes gradientDrift {
   0% {
     background-position: 0% 50%;
@@ -97,10 +143,10 @@ input:focus-visible {
 @keyframes pulseDot {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(231, 193, 119, 0.5);
+    box-shadow: 0 0 0 0 rgba(28, 161, 65, 0.5);
   }
   50% {
-    box-shadow: 0 0 0 5px rgba(231, 193, 119, 0);
+    box-shadow: 0 0 0 5px rgba(28, 161, 65, 0);
   }
 }
 @keyframes skeletonPulse {
@@ -318,9 +364,9 @@ input:focus-visible {
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(11, 18, 32, 0.35) 0%,
-    rgba(11, 18, 32, 0.68) 55%,
-    rgba(11, 18, 32, 0.95) 100%
+    rgba(23, 19, 49, 0.35) 0%,
+    rgba(23, 19, 49, 0.68) 55%,
+    rgba(23, 19, 49, 0.95) 100%
   );
 }
 .hero-inner {
@@ -378,6 +424,20 @@ input:focus-visible {
   max-width: 560px;
   box-shadow: var(--shadow-plaque);
 }
+/* Indicador interno: contrasta com a superfície clara, sem alterar geometria. */
+.searchbar:focus-within,
+.mapa-search:focus-within,
+.navbar-busca:focus-within {
+  outline: 3px solid var(--navy);
+  outline-offset: -3px;
+}
+
+/* Campos nativos: alturas locais preservadas e texto longo sempre rolável. */
+textarea {
+  resize: none;
+  overflow-y: auto;
+}
+
 .searchbar-icon {
   position: absolute;
   left: 16px;
@@ -397,7 +457,7 @@ input:focus-visible {
 .searchbar button {
   display: inline-flex;
   align-items: center;
-  background: var(--blue);
+  background: #176b9a;
   color: #fff;
   border: none;
   border-radius: 8px;
@@ -647,11 +707,11 @@ input:focus-visible {
 }
 
 .missao-item:hover .missao-content h3 {
-  color: #fff;
+  color: var(--ink);
 }
 
 .missao-item:hover .missao-content p {
-  color: rgba(255, 255, 255, 0.92);
+  color: var(--ink);
 }
 
 /* RESPONSIVO */
@@ -859,9 +919,9 @@ input:focus-visible {
   inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(11, 18, 32, 0.35) 0%,
-    rgba(11, 18, 32, 0.55) 45%,
-    rgba(11, 18, 32, 0.92) 100%
+    rgba(23, 19, 49, 0.35) 0%,
+    rgba(23, 19, 49, 0.55) 45%,
+    rgba(23, 19, 49, 0.92) 100%
   );
 }
 .detalhe-hero-skeleton {
@@ -1445,7 +1505,7 @@ input:focus-visible {
 .plaqueta-body .verlink {
   font-size: 12px;
   font-weight: 700;
-  color: var(--blue);
+  color: #176b9a;
   text-decoration: none;
   display: inline-flex;
   align-items: center;
@@ -1453,7 +1513,7 @@ input:focus-visible {
   transition: gap 0.15s ease;
 }
 .plaqueta-body .verlink:hover {
-  color: var(--indigo);
+  color: var(--navy);
   gap: 8px;
 }
 
@@ -1956,7 +2016,7 @@ input:focus-visible {
   color: var(--ink);
   border-radius: var(--radius-card);
   border: 1px solid rgba(16, 24, 40, 0.06);
-  box-shadow: 0 16px 36px rgba(11, 18, 32, 0.22);
+  box-shadow: 0 16px 36px rgba(23, 19, 49, 0.22);
   padding: 16px;
   justify-self: end;
   width: min(320px, 100%);
@@ -2157,16 +2217,11 @@ input:focus-visible {
   overflow-x: auto;
   scroll-snap-type: x proximity;
   padding-bottom: 4px;
-}
-.destaques-track::-webkit-scrollbar {
-  height: 6px;
-}
-.destaques-track::-webkit-scrollbar-thumb {
-  background: var(--line);
-  border-radius: 999px;
+  scrollbar-color: var(--line) transparent;
 }
 
 .destaque-card {
+  position: relative;
   flex: 0 0 auto;
   width: 220px;
   scroll-snap-align: start;
@@ -2183,6 +2238,19 @@ input:focus-visible {
 .destaque-card:hover {
   transform: translateY(-3px);
   box-shadow: 0 12px 24px rgba(16, 24, 40, 0.1);
+}
+.destaque-link {
+  display: block;
+  height: 100%;
+  color: inherit;
+  text-decoration: none;
+  border-radius: inherit;
+}
+.destaque-link:focus-visible,
+.destaque-fav:focus-visible,
+.destaques-arrow:focus-visible {
+  outline: 3px solid var(--navy);
+  outline-offset: -3px;
 }
 .destaque-card figure {
   margin: 0;
@@ -2226,7 +2294,7 @@ input:focus-visible {
   letter-spacing: 0.04em;
   padding: 5px 10px 5px 8px;
   border-radius: 6px;
-  background: rgba(11, 18, 32, 0.78);
+  background: rgba(23, 19, 49, 0.78);
   color: #fff;
   backdrop-filter: blur(2px);
 }
@@ -2248,6 +2316,21 @@ input:focus-visible {
 }
 .destaque-badge.cat-documental::before {
   background: var(--olive);
+}
+.destaque-badge.cat-historico::before {
+  background: var(--orange-dark);
+}
+.destaque-badge.cat-ambiental::before {
+  background: var(--green);
+}
+.destaque-badge.cat-ferroviario::before {
+  background: var(--indigo);
+}
+.destaque-badge.cat-educacional::before {
+  background: var(--paper);
+}
+.destaque-badge.cat-industrial::before {
+  background: var(--accent-dark);
 }
 .destaque-body {
   padding: 12px 14px 15px;
@@ -2579,16 +2662,25 @@ input:focus-visible {
   background: #424039;
 }
 .legenda-dot.cat-imaterial {
-  background: #c6780c;
+  background: #fca428;
 }
-.legenda-dot.cat-natural {
+.legenda-dot.cat-ambiental {
   background: #32e313;
 }
-.legenda-dot.cat-documental {
-  background: #4cc4b0;
+.legenda-dot.cat-ferroviario {
+  background: #2b2d2a;
 }
-.legenda-dot.cat-demolido {
-  background: #ff0202;
+.legenda-dot.cat-industrial {
+  background: #9c9c9c;
+}
+.legenda-dot.cat-documental {
+  background: #32625a;
+}
+.legenda-dot.cat-historico {
+  background: #aa8d3c;
+}
+.legenda-dot.cat-educacional {
+  background: #28d8cd;
 }
 
 /* ---- Painel de detalhe (sobe ao selecionar) ---- */
@@ -2728,7 +2820,7 @@ input:focus-visible {
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: #14752f;
   background: rgba(28, 161, 65, 0.1);
   padding: 4px 9px;
   border-radius: 999px;
@@ -2807,7 +2899,7 @@ input:focus-visible {
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--orange-dark);
+  color: #9a5209;
 }
 .expo-card-body h3 {
   font-size: 15.5px;
@@ -2909,8 +3001,12 @@ input:focus-visible {
   left: 22%;
   top: 58%;
   transform: rotate(-21deg);
-  filter: invert(1);
-  opacity: 0.28;
+  /* Sem filtro de cor: a imagem mantém as cores originais. Só a
+     transparência (--textura-opacidade) e a sombra controlam o destaque
+     sobre o fundo navy. Para mais ou menos presença, mude o número abaixo. */
+  --textura-opacidade: 0.5;
+  opacity: var(--textura-opacidade);
+  filter: drop-shadow(0 10px 24px rgba(23, 19, 49, 0.35));
   z-index: 1;
   pointer-events: none;
 }
@@ -3000,7 +3096,7 @@ input:focus-visible {
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--accent);
+  color: #14752f;
   margin-bottom: 8px;
 }
 
@@ -3065,8 +3161,8 @@ input:focus-visible {
 }
 
 .admin-login-card input:focus {
-  border-color: var(--blue);
-  box-shadow: 0 0 0 3px rgba(62, 163, 220, 0.16);
+  border-color: #176b9a;
+  box-shadow: 0 0 0 3px #176b9a;
 }
 
 .admin-login-card input:disabled {
@@ -3109,7 +3205,7 @@ input:focus-visible {
 }
 
 .admin-login-input-wrap input:focus ~ label {
-  color: var(--blue);
+  color: #176b9a;
 }
 
 .admin-login-input-icon {
@@ -3149,10 +3245,15 @@ input:focus-visible {
 /* Erro */
 
 .admin-login-erro {
-  color: #b3261e;
+  color: var(--danger);
   font-size: 12.5px;
   margin: 10px 0 0;
   text-align: left;
+}
+
+.admin-login-erro-altercao {
+  color: var(--green);
+  font-size: inherit;
 }
 
 /* Validação por campo */
@@ -3167,7 +3268,7 @@ input:focus-visible {
 }
 
 .admin-login-field.is-invalid input {
-  border-color: #b3261e;
+  border-color: var(--danger);
 }
 
 .admin-login-field.is-invalid input:focus {
@@ -3177,7 +3278,7 @@ input:focus-visible {
 .admin-login-field.is-invalid input:focus ~ label,
 .admin-login-field.is-invalid input:not(:placeholder-shown) ~ label,
 .admin-login-field.is-invalid label {
-  color: #b3261e;
+  color: var(--danger);
 }
 
 .admin-login-status {
@@ -3193,7 +3294,7 @@ input:focus-visible {
 .admin-login-field-erro {
   margin: 6px 0 0;
   font-size: 12px;
-  color: #b3261e;
+  color: var(--danger);
   animation: loginAparece 0.2s ease;
 }
 
@@ -3260,6 +3361,17 @@ input:focus-visible {
   cursor: progress;
 }
 
+/* Contraste do Login sem alterar os botões públicos compartilhados. */
+.admin-login-submit:not(:disabled) {
+  background: #176b9a;
+  border-color: #176b9a;
+}
+
+.admin-login-submit:hover:not(:disabled) {
+  background: var(--navy);
+  border-color: var(--navy);
+}
+
 .admin-login-submit.is-success,
 .admin-login-submit.is-success:disabled {
   background: var(--green);
@@ -3289,6 +3401,18 @@ input:focus-visible {
 
   .admin-login-panel {
     min-height: 100vh;
+    min-height: 100dvh; /* descontando a barra do navegador no celular */
+    align-items: flex-start; /* topo, não centro: em tela alta o centro joga o form para baixo */
+    padding: clamp(20px, 6dvh, 48px) 20px
+      calc(28px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .admin-login-back {
+    margin-bottom: 20px;
+  }
+
+  .admin-login-header {
+    margin-bottom: 20px;
   }
 }
 /* =========================================================
@@ -3514,7 +3638,6 @@ input:focus-visible {
 
 .contato-field textarea {
   min-height: 150px;
-  resize: none;
 }
 
 .contato-field input:focus,
@@ -3681,7 +3804,7 @@ input:focus-visible {
 
 .contato-pop-list span,
 .contato-pop-list a {
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--ink-soft);
   overflow-wrap: anywhere;
 }
@@ -3771,7 +3894,7 @@ input:focus-visible {
 }
 
 .noticia-link:hover {
-  color: var(--indigo);
+  color: var(--navy);
 }
 
 .noticia-meta {
@@ -3794,7 +3917,7 @@ input:focus-visible {
   margin-top: auto;
   font-size: 12.5px;
   font-weight: 600;
-  color: var(--blue);
+  color: #176b9a;
 }
 
 .noticias-side {
@@ -4318,10 +4441,10 @@ input:focus-visible {
   align-items: center;
   gap: 8px;
   margin: 0 0 6px 15px;
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  letter-spacing: 0.01em;
+  text-transform: capitalize;
   color: var(--navy);
 }
 
@@ -4457,8 +4580,25 @@ input:focus-visible {
   position: fixed;
   inset: 0;
   z-index: 100;
-  display: flex;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: none;
+  overflow: hidden;
+  background: transparent;
+  color: inherit;
   justify-content: flex-end;
+}
+
+.detalhes-painel-wrap[open] {
+  display: flex;
+}
+
+.detalhes-painel-wrap::backdrop {
+  background: transparent;
 }
 
 .detalhes-painel-fundo {
@@ -4546,7 +4686,7 @@ input:focus-visible {
   }
 
   .detalhes-atalho,
-  .detalhes-painel-wrap {
+  .detalhes-painel-wrap[open] {
     display: none;
   }
 }
@@ -4569,11 +4709,18 @@ input:focus-visible {
    TRANSIÇÃO AO ABRIR O PAINEL (AdminLoading, em App.jsx)
    ========================================================= */
 .admin-transicao {
+  /* cobre a janela inteira e centraliza, não importa em que contêiner a
+     tela de validação seja desenhada (navbar, rodapé, layout do admin) */
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
   min-height: 100vh;
+  min-height: 100dvh;
   display: grid;
   place-items: center;
   padding: 24px;
   background: var(--paper);
+  overflow-y: auto;
 }
 
 .admin-transicao-card {
@@ -4712,7 +4859,7 @@ input:focus-visible {
   display: grid;
   place-items: center;
   border-radius: 12px;
-  color: #b3261e;
+  color: var(--danger);
   background: rgba(179, 38, 30, 0.1);
 }
 
@@ -5040,5 +5187,501 @@ input:focus-visible {
     order: 2;
 
     min-height: 230px;
+  }
+}
+
+/* =========================================================
+   CATEGORIAS REAIS DO BANCO (slugs de backend/prisma/seed.js)
+   As antigas (natural, documental) ficam acima só por compatibilidade
+   com o mock; as novas reaproveitam as mesmas famílias de cor.
+   ========================================================= */
+.cat-badge.cat-historico,
+.categoria-chip.cat-historico .chip-count {
+  background: #efe3f7;
+  color: #7a3e9d;
+}
+.cat-badge.cat-ambiental,
+.categoria-chip.cat-ambiental .chip-count {
+  background: #dff5e3;
+  color: #146a2e;
+}
+.cat-badge.cat-ferroviario,
+.categoria-chip.cat-ferroviario .chip-count {
+  background: #f8e1e1;
+  color: #8a2d2d;
+}
+.cat-badge.cat-educacional,
+.categoria-chip.cat-educacional .chip-count {
+  background: #d9f1ee;
+  color: #0f766e;
+}
+.cat-badge.cat-industrial,
+.categoria-chip.cat-industrial .chip-count {
+  background: #eef3dc;
+  color: #56661f;
+}
+/* Selo de situação (ex.: DEMOLIDO), separado da categoria */
+.cat-badge.situacao-demolido {
+  background: #b54d3d;
+  color: #ffffff;
+}
+
+/* =========================================================
+   CONHEÇA MAIS DETALHES — índice com cor por tipo, ordenação
+   ========================================================= */
+.detalhes-secao .section-head h2 {
+  text-transform: capitalize;
+}
+
+.detalhes-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 24px;
+}
+
+.detalhes-toolbar-rotulo {
+  margin-right: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+
+/* Título limitado a 2 linhas: o índice não repete o texto inteiro */
+.indice-item strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+/* Notícia = verde (accent) | Evento = azul (blue) */
+.indice-item--noticia {
+  border-left-color: rgba(28, 161, 65, 0.35);
+}
+.indice-item--evento {
+  border-left-color: rgba(62, 163, 220, 0.45);
+}
+.indice-item.indice-item--noticia svg,
+.indice-item--noticia small {
+  color: var(--accent-dark);
+}
+.indice-item.indice-item--evento svg,
+.indice-item--evento small {
+  color: var(--indigo);
+}
+.indice-grupo .indice-item--noticia.ativo {
+  border-left-color: var(--green);
+  background: rgba(28, 161, 65, 0.09);
+}
+.indice-grupo .indice-item--evento.ativo {
+  border-left-color: var(--blue);
+  background: rgba(62, 163, 220, 0.1);
+}
+
+/* =========================================================
+   AJUSTES MOBILE (telas estreitas e toque)
+   ========================================================= */
+@media (max-width: 880px) {
+  /* mapa primeiro, lista depois: no celular o mapa é o foco */
+  .mapa-central {
+    order: -1;
+  }
+  .mapa-sidebar {
+    max-height: 360px;
+  }
+  .mapa-map-area,
+  .mapa-map-area .map-wrapper,
+  .mapa-map-area .map-mockup-container {
+    min-height: 360px;
+  }
+  .hero-v2 {
+    min-height: 480px;
+  }
+}
+
+@media (max-width: 520px) {
+  .brand-text,
+  .brand-sep {
+    display: none; /* evita estourar a navbar ao lado do logo */
+  }
+  .mapa-legenda {
+    position: static;
+    margin-top: 10px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+  }
+  .destaque-card {
+    width: 190px;
+  }
+}
+
+/* Alvos de toque de pelo menos 40px */
+@media (pointer: coarse) {
+  .fmh-btn,
+  .mapa-detail-close,
+  .mockup-close-btn,
+  .navbar-busca-fechar {
+    width: 40px;
+    height: 40px;
+  }
+  .filter-pill,
+  .pagination button {
+    min-height: 40px;
+  }
+}
+
+/* =========================================================
+   CONHEÇA MAIS — agenda enxuta (máx. 4 eventos) + CTA
+   ========================================================= */
+/* Título do evento limitado a 2 linhas: a lista fica com altura previsível */
+.ultima-titulo {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+/* CTA logo abaixo da agenda: botão cheio, em azul da marca */
+.noticias-side .noticias-todas {
+  margin-top: 12px;
+  border-color: var(--blue);
+  background: var(--blue);
+  color: #fff;
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    gap 0.15s ease;
+}
+
+.noticias-side .noticias-todas:hover {
+  border-color: var(--indigo);
+  background: var(--indigo);
+  gap: 12px;
+}
+
+/* =========================================================
+   CONHEÇA MAIS — reformulação da página (src/pages/ConhecaMais)
+   ACRESCENTAR AO FINAL DE src/styles/global.css
+   Tudo está sob .conheca-mais para não afetar Home, Acervo,
+   ConhecaMaisDetalhes nem outras telas que compartilham as
+   classes acima. Usa apenas tokens de :root (ver BRANDING.md).
+   ========================================================= */
+
+/* ---------- Abertura ---------- */
+.conheca-mais .cm-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-dark);
+}
+
+.conheca-mais .cm-eyebrow::before {
+  content: "";
+  width: 22px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.conheca-mais .cm-hero {
+  padding-top: clamp(28px, 5vw, 48px);
+  padding-bottom: clamp(24px, 4vw, 36px);
+}
+
+.conheca-mais .cm-hero h1 {
+  max-width: 20em;
+  line-height: 1.15;
+  color: var(--navy);
+}
+
+.conheca-mais .cm-hero p {
+  max-width: 600px;
+  font-size: 14.5px;
+  line-height: 1.65;
+}
+
+.conheca-mais .cm-atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.conheca-mais .cm-atalhos a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--navy);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: border-color 0.2s ease;
+}
+
+.conheca-mais .cm-atalhos a:hover {
+  border-color: var(--blue);
+}
+
+.conheca-mais .cm-atalhos strong {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--navy);
+  color: #fff;
+  font-size: 11.5px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* ---------- Seções ---------- */
+.conheca-mais .sobre-inner {
+  padding-block: clamp(36px, 6vw, 56px);
+}
+
+.conheca-mais #novidades,
+.conheca-mais #exposicoes,
+.conheca-mais #agenda {
+  scroll-margin-top: 96px; /* abaixo da navbar sticky */
+}
+
+.conheca-mais .section-head .sub {
+  max-width: 560px;
+}
+
+.conheca-mais .section-head h2,
+.conheca-mais .noticias-side h3 {
+  outline: none; /* destino de foco programático dos atalhos */
+}
+
+/* Mensagens de carregando / erro / servidor indisponível */
+.conheca-mais .sobre-inner > p,
+.conheca-mais .sobre-inner > [role="alert"] {
+  margin: 0 0 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+/* ---------- Novidades ---------- */
+.conheca-mais .noticia-card {
+  transition: border-color 0.2s ease;
+}
+
+.conheca-mais .noticia-card:hover {
+  border-color: var(--blue);
+}
+
+.conheca-mais .noticias-top .noticia-card--destaque:first-child .noticia-body {
+  gap: 10px;
+  padding: 20px 24px 24px;
+}
+
+.conheca-mais
+  .noticias-top
+  .noticia-card--destaque:first-child
+  .noticia-body
+  h3 {
+  font-size: clamp(20px, 2.4vw, 26px);
+  line-height: 1.25;
+}
+
+/* ---------- Agenda de eventos ---------- */
+.conheca-mais .noticias-side {
+  border-top: 3px solid var(--accent);
+}
+
+.conheca-mais .noticias-side h3 {
+  font-size: 20px;
+}
+
+@media (min-width: 1101px) {
+  .conheca-mais .noticias-side {
+    position: sticky;
+    top: 96px;
+  }
+}
+
+/* ---------- Exposições: faixa em fundo neutro, alternando com Novidades ---------- */
+.conheca-mais .cm-expo {
+  background: var(--paper);
+}
+
+.conheca-mais .expo-grid {
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  margin-top: 0;
+}
+
+.conheca-mais .expo-card-body .periodo {
+  font-size: 11.5px;
+}
+
+.conheca-mais .cm-expo-grid--unica {
+  grid-template-columns: minmax(0, 1fr);
+}
+.conheca-mais .cm-expo-grid--dupla {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.conheca-mais .cm-expo-grid--dupla .expo-card figure {
+  aspect-ratio: 16 / 10;
+}
+
+@media (min-width: 820px) {
+  .conheca-mais .cm-expo-grid--unica .expo-card {
+    flex-direction: row;
+  }
+  .conheca-mais .cm-expo-grid--unica .expo-card figure {
+    position: relative;
+    flex: 0 0 38%;
+    aspect-ratio: auto;
+    min-height: 320px;
+  }
+  .conheca-mais .cm-expo-grid--unica .expo-card img {
+    position: absolute;
+    inset: 0;
+  }
+  .conheca-mais .cm-expo-grid--unica .expo-card-body {
+    justify-content: center;
+    gap: 10px;
+    padding: 28px 32px;
+  }
+  .conheca-mais .cm-expo-grid--unica .expo-card-body h3 {
+    font-size: 22px;
+    line-height: 1.25;
+  }
+  .conheca-mais .cm-expo-grid--unica .expo-card-body .artista {
+    font-size: 14px;
+  }
+  .conheca-mais .cm-expo-grid--unica .expo-card-body .local {
+    font-size: 12.5px;
+  }
+  .conheca-mais .cm-expo-grid--unica .expo-card-body p {
+    flex: 0 1 auto;
+    max-width: 640px;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+  .conheca-mais .cm-expo-grid--unica .expo-cta-row .btn-solid {
+    flex: 0 0 auto;
+    min-width: 160px;
+  }
+}
+
+@media (max-width: 680px) {
+  .conheca-mais .cm-expo-grid--dupla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- Nossa missão (secundária, compacta) ---------- */
+.conheca-mais .cm-missao .sobre-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 2.1fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: start;
+  padding-block: clamp(32px, 5vw, 44px);
+}
+
+.conheca-mais .cm-missao-intro h2 {
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+.conheca-mais .cm-missao-intro p {
+  margin-top: 10px;
+  max-width: 420px;
+  font-size: 13.5px;
+  line-height: 1.65;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.conheca-mais .cm-pilares {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.conheca-mais .cm-pilar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: #fff;
+}
+
+/* Ícone em quadradinho, no mesmo padrão do .sobre-card */
+.conheca-mais .cm-pilar > svg {
+  box-sizing: content-box;
+  padding: 8px;
+  margin-bottom: 4px;
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--blue);
+}
+
+.conheca-mais .cm-pilar--verde > svg {
+  color: var(--green);
+}
+
+.conheca-mais .cm-pilar--laranja > svg {
+  color: var(--orange-dark);
+}
+
+.conheca-mais .cm-pilar h3 {
+  font-size: 15px;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.conheca-mais .cm-pilar p {
+  font-size: 12.5px;
+  line-height: 1.6;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 980px) {
+  .conheca-mais .cm-missao .sobre-inner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .conheca-mais .cm-missao-intro p {
+    max-width: 560px;
+  }
+}
+
+@media (max-width: 680px) {
+  .conheca-mais .cm-pilares {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .conheca-mais .noticia-card,
+  .conheca-mais .cm-atalhos a {
+    transition: none;
   }
 }

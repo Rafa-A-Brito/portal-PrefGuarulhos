@@ -1,60 +1,129 @@
 services:
-  mysql:
-    image: mysql:8.0
+  db:
+    image: postgres:17-alpine
     restart: unless-stopped
-    command:
-      - --character-set-server=utf8mb4
-      - --collation-server=utf8mb4_unicode_ci
     environment:
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-guarulhos}
-      MYSQL_DATABASE: ${MYSQL_DATABASE:-guarulhos_patrimonio}
+      POSTGRES_USER: ${POSTGRES_USER:-portal}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?defina POSTGRES_PASSWORD no .env}
+      POSTGRES_DB: ${POSTGRES_DB:-patrimonio_guarulhos}
+      API_DB_PASSWORD: ${API_DB_PASSWORD:?defina API_DB_PASSWORD}
+      MIGRATION_DB_PASSWORD: ${MIGRATION_DB_PASSWORD:?defina MIGRATION_DB_PASSWORD}
     ports:
-      - "${MYSQL_PORT:-3309}:3306"
+      - "127.0.0.1:${POSTGRES_PORT:-5433}:5432"
     volumes:
-      - mysql_data:/var/lib/mysql
-      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - pg_data:/var/lib/postgresql/data
+      - ./infra/postgres/10-roles.sh:/docker-entrypoint-initdb.d/10-roles.sh:ro
     healthcheck:
-      test:
-        [
-          "CMD-SHELL",
-          "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD --silent",
-        ]
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
       timeout: 5s
       retries: 20
 
+  migrate:
+    build: ./backend
+    restart: "no"
+    environment:
+      MIGRATION_DATABASE_URL: postgresql://portal_migrator:${MIGRATION_DB_PASSWORD:?defina MIGRATION_DB_PASSWORD}@db:5432/${POSTGRES_DB:-patrimonio_guarulhos}
+    command: ["node", "scripts/migrate-deploy.js"]
+    depends_on:
+      db:
+        condition: service_healthy
+
   backend:
-    build:
-      context: ./backend
+    build: ./backend
     restart: unless-stopped
     environment:
-      PORT: 4000
-      DB_HOST: mysql
-      DB_PORT: 3306
-      DB_USER: root
-      DB_PASSWORD: ${MYSQL_ROOT_PASSWORD:-guarulhos}
-      DB_NAME: ${MYSQL_DATABASE:-guarulhos_patrimonio}
-    ports:
-      - "${BACKEND_PORT:-4000}:4000"
-    depends_on:
-      mysql:
-        condition: service_healthy
+      PORT: 3333
+      DATABASE_URL: postgresql://portal_api:${API_DB_PASSWORD:?defina API_DB_PASSWORD}@db:5432/${POSTGRES_DB:-patrimonio_guarulhos}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8090}
+      JWT_SECRET: ${JWT_SECRET:?defina JWT_SECRET no .env (mínimo 32 caracteres)}
+      JWT_TTL_SECONDS: ${JWT_TTL_SECONDS:-300}
+      AUTH_SESSION_TTL_SECONDS: ${AUTH_SESSION_TTL_SECONDS:-28800}
+      UPLOAD_DIR: /app/uploads
+      UPLOAD_ROOT: /app/uploads
+      TRUST_PROXY_IPS: 172.30.87.2
+      LOGIN_RATE_WINDOW_MS: ${LOGIN_RATE_WINDOW_MS:-900000}
+      LOGIN_RATE_IP_MAX: ${LOGIN_RATE_IP_MAX:-100}
+      LOGIN_RATE_ACCOUNT_IP_MAX: ${LOGIN_RATE_ACCOUNT_IP_MAX:-10}
+      AUTH_SECURITY_SECRET: ${AUTH_SECURITY_SECRET:?defina AUTH_SECURITY_SECRET estavel (minimo 32 caracteres)}
+      LOGIN_ACCOUNT_FAILURES: ${LOGIN_ACCOUNT_FAILURES:-5}
+      LOGIN_ACCOUNT_WAIT_SECONDS: ${LOGIN_ACCOUNT_WAIT_SECONDS:-30}
+      LOGIN_ACCOUNT_MAX_WAIT_SECONDS: ${LOGIN_ACCOUNT_MAX_WAIT_SECONDS:-900}
+      LOGIN_ACCOUNT_TTL_SECONDS: ${LOGIN_ACCOUNT_TTL_SECONDS:-86400}
+      AUTH_ACCESS_RETENTION_DAYS: ${AUTH_ACCESS_RETENTION_DAYS:-30}
+      AUTH_ALERT_COOLDOWN_SECONDS: ${AUTH_ALERT_COOLDOWN_SECONDS:-86400}
+      AUTH_ALERT_ENABLED: ${AUTH_ALERT_ENABLED:-false}
+      AUTH_ALERT_URL: ${AUTH_ALERT_URL:-}
+      AUTH_ALERT_TOKEN: ${AUTH_ALERT_TOKEN:-}
+      AUTH_LOCATION_URL: ${AUTH_LOCATION_URL:-}
+    networks:
+      default: {}
+      proxy:
+        ipv4_address: 172.30.87.3
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
+    expose:
+      - "3333"
+    volumes:
+      - uploads_data:/app/uploads
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://localhost:4000/health || exit 1"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3333/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
       interval: 5s
       timeout: 5s
       retries: 20
+      start_period: 20s
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
   frontend:
     build:
       context: ./frontend
       args:
         VITE_API_BASE_URL: /api
+        VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}
+        VITE_GOOGLE_MAPS_MAP_ID: ${VITE_GOOGLE_MAPS_MAP_ID:-DEMO_MAP_ID}
+        VITE_GEOCODING_ATIVO: ${VITE_GEOCODING_ATIVO:-false}
     restart: unless-stopped
+    volumes:
+      - ./infra/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      proxy:
+        ipv4_address: 172.30.87.2
     ports:
-      - "${FRONTEND_PORT:-8090}:80"
+      - "127.0.0.1:${FRONTEND_PORT:-8090}:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+
+  db_test:
+    image: postgres:17-alpine
+    profiles: ["test"]
+    environment:
+      POSTGRES_USER: portal_test
+      POSTGRES_PASSWORD: ${TEST_POSTGRES_PASSWORD:?defina TEST_POSTGRES_PASSWORD para o banco descartável}
+      POSTGRES_DB: portal_test
+    ports:
+      - "127.0.0.1:${TEST_POSTGRES_PORT:-5434}:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U portal_test -d portal_test"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
 
 volumes:
-  mysql_data:
+  pg_data:
+  uploads_data:
+
+networks:
+  proxy:
+    ipam:
+      config:
+        - subnet: 172.30.87.0/29

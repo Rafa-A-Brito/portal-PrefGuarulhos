@@ -1,4 +1,4 @@
-import BACKGROUND_IMAGE from "../../assets/back_image.png";
+import BACKGROUND_IMAGE from "../../assets/patrimonios/back_image.png";
 
 export default function ListaPatrimonios({
   patrimonios,
@@ -32,7 +32,6 @@ export default function ListaPatrimonios({
               }}
             />
             <div>
-              <span className="num">Nº {String(item.id).padStart(3, "0")}</span>
               <h4>{item.nome}</h4>
               <div className="meta">📍 {item.bairro}</div>
             </div>

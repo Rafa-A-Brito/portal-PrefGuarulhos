@@ -1,16 +1,75 @@
 {
-  "name": "portal-guarulhos-backend",
-  "version": "1.0.0",
-  "private": true,
-  "type": "module",
-  "main": "src/server.js",
-  "scripts": {
-    "start": "node src/server.js",
-    "dev": "node --watch src/server.js"
-  },
-  "dependencies": {
-    "cors": "^2.8.5",
-    "express": "^4.19.2",
-    "mysql2": "^3.11.0"
-  }
+    "name": "portal-pref-guarulhos-backend",
+    "version": "1.0.0",
+    "description": "",
+    "homepage": "https://github.com/Rafa-A-Brito/portal-PrefGuarulhos#readme",
+    "bugs": {
+        "url": "https://github.com/Rafa-A-Brito/portal-PrefGuarulhos/issues"
+    },
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/Rafa-A-Brito/portal-PrefGuarulhos.git"
+    },
+    "license": "MIT",
+    "author": "",
+    "type": "module",
+    "main": "src/server.js",
+    "scripts": {
+        "dev": "nodemon src/server.js",
+        "dev:feedback": "node scripts/feedback_local.cjs api",
+        "feedback:banco": "node scripts/feedback_local.cjs banco",
+        "feedback:conferir": "node scripts/feedback_local.cjs conferir",
+        "feedback:backup": "node scripts/feedback_local.cjs backup",
+        "feedback:parar": "node scripts/feedback_local.cjs parar",
+        "start": "node src/server.js",
+        "test": "node scripts/run-suite.js",
+        "test:mock": "node --test test/mockData.test.js",
+        "prisma:format": "prisma format",
+        "prisma:validate": "prisma validate",
+        "prisma:generate": "prisma generate",
+        "prisma:migrate:dev": "prisma migrate dev",
+        "prisma:migrate:deploy": "prisma migrate deploy",
+        "prisma:status": "prisma migrate status",
+        "prisma:seed": "prisma db seed",
+        "test:postgres": "node scripts/validate-patrimonios-postgres.js",
+        "test:visitacao:postgres": "node scripts/validate-visitacao-postgres.js",
+        "admin:create": "node prisma/create-admin.js",
+        "test:integration": "node scripts/test-db.js test",
+        "test:db:assert": "node scripts/assert-test-db.js",
+        "test:db:migrate": "node scripts/test-db.js migrate",
+        "test:db:status": "node scripts/test-db.js status",
+        "test:db:integrity": "node scripts/test-db.js integrity",
+        "import:patrimonios": "node prisma/import-patrimonios.js",
+        "test:uploads:e2e": "node scripts/upload-e2e.js",
+        "seed:pesquisa": "node prisma/seed.patrimonios.js",
+        "lint": "eslint .",
+        "seed:inicial": "node prisma/seed.js",
+        "test:auth-seeds:postgres": "node scripts/validate-auth-seeds.js"
+    },
+    "dependencies": {
+        "@prisma/adapter-pg": "7.10.1",
+        "@prisma/client": "7.10.1",
+        "bcrypt": "^6.0.0",
+        "busboy": "^1.6.0",
+        "cors": "^2.8.6",
+        "dotenv": "^17.4.2",
+        "express": "^5.2.1",
+        "jsonwebtoken": "^9.0.3",
+        "pg": "^8.23.0",
+        "swagger-ui-express": "^5.0.1",
+        "zod": "^4.6.0"
+    },
+    "overrides": {
+        "@prisma/config": {
+            "effect": "3.22.1"
+        }
+    },
+    "devDependencies": {
+        "@apidevtools/swagger-parser": "^11.0.1",
+        "@eslint/js": "^10.0.1",
+        "eslint": "^10.8.1",
+        "globals": "^17.11.0",
+        "nodemon": "^3.1.14",
+        "prisma": "7.10.1"
+    }
 }

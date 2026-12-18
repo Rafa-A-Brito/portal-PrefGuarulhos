@@ -1,40 +1,48 @@
-## 📁 Estrutura de Pastas e Arquitetura
+# Frontend — Portal do Patrimônio Cultural de Guarulhos
 
-O projeto adota os princípios de **Clean Architecture**, **Desacoplamento de Camadas** e **Organização por Domínio (Feature-based)**. Abaixo está a especificação da árvore de diretórios e a responsabilidade de cada pasta no Frontend e no Backend.
+Aplicação React 19 (Vite, React Router 7) com o site público de consulta aos patrimônios e o painel administrativo (`/admin`). Comunica-se com a API do backend por Axios; a autenticação é feita por *token* Bearer com renovação de sessão.
 
----
+Este arquivo é um **índice**. Detalhes de arquitetura, identidade visual, acessibilidade e integração estão em [docs/README.md](docs/README.md).
 
-### 🎨 Frontend
+## Execução rápida
 
-Estruturado com foco na separação por funcionalidades (features), reutilização de componentes visuais, roteamento centralizado e isolamento de integrações externas.
-
-```text
-src/
-├── assets/                 # Mídias estáticas importadas via JS/JSX
-├── components/             # Componentes globais e reutilizáveis (ex: Navbar)
-├── features/               # Módulos principais isolados por regra de negócio
-│   └── mapa/               # Feature: Mapa Interativo de Patrimônios
-│       ├── components/     # Componentes específicos do mapa (FiltroBar, Cards, etc.)
-│       ├── mocks/          # Dados simulados e mocks da feature de mapa
-│       └── styles/         # Estilos específicos da feature
-├── pages/                  # Views e páginas mapeadas pelo roteamento da aplicação
-│   ├── Inicio/
-│   └── Mapa/
-├── services/               # Configuração da API e chamadas HTTP desacopladas (api.js)
-├── styles/                 # Estilos globais e compartilhados do projeto (global.css)
-├── App.css                 # Estilos do componente raiz
-├── App.jsx                 # Componente raiz e definição das rotas principais
-├── index.css               # Estilos base e resets gerais
-└── main.jsx                # Ponto de entrada do React com Vite
+```bash
+cd frontend
+cp .env.example .env.local     # Windows (cmd.exe): copy .env.example .env.local
+npm ci
+npm run dev                    # http://localhost:5173
 ```
 
-| Diretório / Pasta | Responsabilidade Principal | Exemplos de Arquivos |
-| :--- | :--- | :--- |
-| `src/assets/` | Armazena mídias estáticas importadas diretamente nos arquivos JS/JSX. | `logo-guarulhos.svg`, `hero-banner.png` |
-| `src/components/` | Concentra componentes genéricos e compartilhados por múltiplas partes do sistema. | `Navbar.jsx`, `Navbar.css` |
-| `src/features/mapa/` | Agrupa a lógica, componentes, estilos e dados simulados (mocks) exclusivos do Mapa. | `MapaPatrimonios.jsx`, `patrimoniosMock.json`, `mapa.css` |
-| `src/pages/` | Declara as páginas principais que funcionam como contêineres de rotas. | `Inicio.jsx`, `Mapa.jsx` |
-| `src/services/` | Centraliza a instância do Axios e as configurações de integração HTTP com a API. | `api.js` |
-| `src/styles/` | Contém regras de estilo CSS globais aplicadas em toda a aplicação. | `global.css` |
-| `src/App.jsx` | Define a estrutura base do layout e o gerenciamento das rotas principais. | `App.jsx` |
----
+Defina `VITE_API_BASE_URL` (por exemplo, `http://localhost:3333/api`) em `.env.local`. Sem backend de banco, use a API em modo de demonstração: [Demonstração](../backend/docs/DEMONSTRACAO.md). Variáveis `VITE_*` entram no *build* e ficam visíveis no navegador; nunca coloque segredos nelas ([Desenvolvimento](../docs/DESENVOLVIMENTO.md#frontend-frontendenvlocal)).
+
+## Scripts
+
+| Comando | Finalidade |
+| --- | --- |
+| `npm run dev:feedback` | Perfil isolado opcional de Feedback; exige configuração privada existente |
+| `npm run dev` | Servidor de desenvolvimento (Vite) |
+| `npm run build` · `npm run preview` | *Build* de produção e pré-visualização |
+| `npm run lint` | ESLint |
+| `npm test` | Testes (Vitest) |
+| `npm run mock-server` | `json-server` com `db.json`; **não representa a API real** |
+
+Validação antes de integrar: [Qualidade](../docs/QUALIDADE.md).
+
+## Arquitetura resumida
+
+- `src/pages/` — páginas públicas (Início, Mapa, Patrimônios, ficha do patrimônio, Conheça mais, Contato, Feedback, Sobre a equipe).
+- `src/features/admin/` — painel administrativo (Dashboard, Patrimônios, Regiões, Exposições, Novidades, Usuários, Histórico, Feedback, Senha), com modais de edição e edição contextual para `ADMIN`.
+- `src/features/mapa/` — Google Maps, filtros, lista, rota externa e raio de proteção do entorno.
+- `src/context/`, `src/hooks/`, `src/services/`, `src/utils/` — estado de autenticação e catálogo, clientes HTTP e utilitários.
+
+Rotas, componentes, modais, formulários e tratamento de erros: [Arquitetura do frontend](docs/ARQUITETURA.md).
+
+## Documentação
+
+| Assunto | Documento |
+| --- | --- |
+| Arquitetura | [docs/ARQUITETURA.md](docs/ARQUITETURA.md) |
+| Identidade visual | [BRANDING.md](BRANDING.md) |
+| Interface e acessibilidade | [docs/ACESSIBILIDADE.md](docs/ACESSIBILIDADE.md) |
+| Integração com a API | [docs/INTEGRACAO-API.md](docs/INTEGRACAO-API.md) |
+| Visão geral do projeto | [README da raiz](../README.md) |

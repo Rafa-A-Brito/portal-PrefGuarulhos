@@ -1,0 +1,535 @@
+/* Invólucro compartilhado dos editores administrativos em modal (regiões,
+   conteúdo editorial e usuários). Mesma linguagem do modal de patrimônios
+   (EditarPatrimonioModal.css, intacto), com largura por complexidade.
+   Tokens vêm de styles/global.css (BRANDING.md). Todos os seletores são
+   escopados em .editor-modal: nada vaza para o painel ou o portal.
+
+   Estrutura (coluna flex, altura limitada pela janela):
+     .editor-modal-head    cabeçalho permanente (título, identificação, X)
+     .editor-modal-corpo   ÚNICA área rolável
+     .editor-modal-status  aviso curto (aria-live)
+     .editor-modal-rodape  Salvar / Cancelar sempre visíveis */
+
+.editor-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 900; /* abaixo do modal global de erro (1000) */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(23, 19, 49, 0.55);
+  overscroll-behavior: contain;
+}
+
+/* .admin-shell é o layout de tela cheia do painel; aqui só serve de escopo
+   para tokens e estilos, então o layout é redefinido. */
+.admin-shell.editor-modal {
+  --admin-button-min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  width: min(var(--editor-largura, 760px), 100%);
+  min-width: 0;
+  min-height: 0;
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
+  overflow: hidden;
+  background: var(--paper);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(23, 19, 49, 0.35);
+  outline: none;
+}
+
+.editor-modal--sm {
+  --editor-largura: 560px;
+}
+.editor-modal--md {
+  --editor-largura: 760px;
+}
+.editor-modal--lg {
+  --editor-largura: 920px;
+}
+
+/* ---------- Cabeçalho ---------- */
+.editor-modal-head {
+  flex: none;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 14px 14px 22px;
+  background: #fff;
+  border-bottom: 1px solid var(--line);
+}
+
+.editor-modal-titulos {
+  min-width: 0;
+  padding-top: 2px;
+}
+
+.editor-modal-head h2 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.3;
+  color: var(--navy);
+}
+
+.editor-modal-ident {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 3px 0 0;
+  font-size: 12.5px;
+  color: var(--ink-soft);
+  overflow-wrap: anywhere;
+}
+
+.editor-modal-fechar {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--ink);
+  background: transparent;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.editor-modal-fechar:hover:not([aria-disabled="true"]) {
+  background: var(--paper);
+}
+
+.editor-modal-fechar[aria-disabled="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.editor-modal :is(a, button, input, select, textarea, summary):focus-visible,
+.editor-modal-corpo:focus-visible {
+  outline: 3px solid var(--navy);
+  outline-offset: 2px;
+}
+
+/* ---------- Corpo (única rolagem) ---------- */
+.editor-modal-corpo {
+  flex: 1 1 auto;
+  min-height: 160px;
+  padding: 20px 22px;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.editor-modal-status {
+  flex: none;
+  margin: 0;
+  padding: 6px 22px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+  background: #fff;
+  border-top: 1px solid var(--line);
+}
+
+.editor-modal-status:empty {
+  display: none;
+}
+
+/* ---------- Rodapé permanente ---------- */
+.editor-modal-rodape {
+  flex: none;
+  max-height: 40%;
+  padding: 12px 22px;
+  overflow-y: auto;
+  background: #fff;
+  border-top: 1px solid var(--line);
+}
+
+.editor-modal-rodape:empty {
+  display: none;
+}
+
+.editor-modal-rodape .editor-acoes {
+  margin: 0;
+  justify-content: flex-end;
+}
+
+.editor-modal-rodape .editor-erro {
+  margin: 0 0 10px;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Formulário: utilitários compartilhados ---------- */
+/* O próprio modal é o cartão; o .admin-form não precisa de moldura. */
+.editor-modal .editor-form {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+/* Seção: cartão branco sobre o fundo do modal, com título (legend). O legend
+   flutua em largura total para se comportar como um título de bloco. */
+.editor-modal .editor-secao {
+  display: block;
+  min-width: 0;
+  margin: 0;
+  padding: 16px 18px 18px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.editor-modal .editor-secao > legend {
+  float: left;
+  width: 100%;
+  margin: 0 0 14px;
+  padding: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  color: var(--navy);
+}
+
+.editor-modal .editor-secao-titulo {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+  color: var(--navy);
+}
+
+.editor-modal .editor-secao > legend + * {
+  clear: both;
+}
+
+.editor-modal .editor-secao > :not(legend) ~ * {
+  margin-top: 14px;
+}
+
+.editor-modal .editor-secao > .editor-secao-desc {
+  margin: -6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.editor-modal .editor-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 14px;
+  min-width: 0;
+}
+
+.editor-modal .editor-col-2 {
+  grid-column: 1 / -1;
+}
+
+.editor-modal .editor-form label {
+  min-width: 0;
+}
+
+.editor-modal .editor-rotulo {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+/* Marca de obrigatório (o atributo required continua sendo a fonte). */
+.editor-modal
+  .editor-form
+  label:has(> :is(input, select, textarea):required)
+  > .editor-rotulo::after {
+  content: " *";
+  content: " *" / ""; /* sem texto alternativo: o required nativo já é anunciado */
+  color: var(--danger);
+}
+
+.editor-modal .editor-ajuda {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.editor-modal .editor-contador {
+  align-self: flex-end;
+  font-size: 11.5px;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+/* Campos: 44 px, sem estourar a largura (URLs longas, 320 px, zoom 200%). */
+.editor-modal
+  .editor-form
+  :is(
+    input:not([type="checkbox"], [type="radio"], [type="file"]),
+    select,
+    textarea
+  ) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+}
+
+.editor-modal .editor-form textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.editor-modal .editor-form input[type="file"] {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink);
+  background: #fff;
+  border: 1px dashed #c3c8d2;
+  border-radius: var(--admin-radius-sm);
+}
+
+.editor-modal .editor-form input[type="file"]::file-selector-button {
+  min-height: 32px;
+  margin-right: 12px;
+  padding: 0 14px;
+  font: inherit;
+  font-weight: 600;
+  color: var(--navy);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+/* Caixa de seleção / interruptor: a linha inteira é o alvo (≥ 44 px). */
+.editor-modal .editor-form .editor-check {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.editor-modal .editor-form .editor-check input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+
+/* Botões do corpo (adicionar/remover fonte...). */
+.editor-modal .editor-form :is(.btn-outline, .btn-solid) {
+  min-height: 44px;
+  min-width: 44px;
+  white-space: normal;
+}
+
+/* ---------- Estados: carregando / erro / bloqueio ---------- */
+.editor-modal .editor-estado {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--orange);
+  border-radius: 12px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+
+.editor-modal .editor-estado p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.editor-modal .editor-estado .btn-outline {
+  justify-self: start;
+}
+
+.editor-modal .editor-carregando {
+  display: grid;
+  gap: 12px;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+}
+
+.editor-modal .editor-carregando p {
+  margin: 0;
+}
+
+.editor-modal .editor-carregando-linhas {
+  display: grid;
+  gap: 12px;
+}
+
+.editor-modal .editor-carregando-linhas span {
+  height: 44px;
+  border-radius: 10px;
+  background: var(--line);
+  opacity: 0.7;
+}
+
+.editor-modal .editor-carregando-linhas span:first-child {
+  width: 55%;
+  height: 22px;
+}
+
+.editor-modal .editor-sucesso {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 14px;
+  font-size: 13px;
+  color: #137047;
+  background: rgba(28, 161, 65, 0.08);
+  border: 1px solid rgba(28, 161, 65, 0.28);
+  border-radius: 10px;
+}
+
+/* ---------- Selos de status (cabeçalho) ---------- */
+.editor-selo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 10px;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 1.6;
+  color: #505466;
+  background: #f0f0f4;
+  border-radius: 999px;
+}
+
+.editor-selo--ok {
+  color: #285639;
+  background: #e6f4ea;
+}
+.editor-selo--info {
+  color: #1a5a82;
+  background: #e4f2fa;
+}
+.editor-selo--alerta {
+  color: #7a4b00;
+  background: #fdf1d9;
+}
+
+/* ---------- Telas estreitas: quase tela cheia ---------- */
+@media (max-width: 640px) {
+  .editor-modal-backdrop {
+    padding: max(6px, env(safe-area-inset-top, 0px))
+      max(6px, env(safe-area-inset-right, 0px))
+      max(6px, env(safe-area-inset-bottom, 0px))
+      max(6px, env(safe-area-inset-left, 0px));
+  }
+
+  .admin-shell.editor-modal {
+    width: 100%;
+    max-height: calc(100vh - 12px);
+    max-height: calc(100dvh - 12px);
+    border-radius: 12px;
+  }
+
+  .editor-modal-head {
+    padding: 10px 10px 10px 16px;
+  }
+
+  .editor-modal-corpo {
+    padding: 14px 14px;
+  }
+
+  .editor-modal-status {
+    padding: 6px 16px;
+  }
+
+  .editor-modal-rodape {
+    padding: 10px 14px;
+  }
+
+  .editor-modal-rodape .editor-acoes > button {
+    flex: 1 1 0;
+  }
+
+  .editor-modal .editor-secao {
+    padding: 14px 14px 16px;
+  }
+}
+
+/* Janela muito baixa (zoom de 200%, teclado virtual, paisagem em celular). */
+@media (max-height: 560px) {
+  .editor-modal-backdrop {
+    padding: 6px;
+  }
+
+  .admin-shell.editor-modal {
+    max-height: calc(100vh - 12px);
+    max-height: calc(100dvh - 12px);
+  }
+
+  .editor-modal-head {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+
+  .editor-modal-ident {
+    display: none;
+  }
+
+  .editor-modal-corpo {
+    min-height: 120px;
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .editor-modal-rodape {
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+}
+
+/* Entrada discreta; some por completo com movimento reduzido. */
+@media (prefers-reduced-motion: no-preference) {
+  .editor-modal-backdrop {
+    animation: editor-modal-fundo 0.15s ease-out;
+  }
+
+  .admin-shell.editor-modal {
+    animation: editor-modal-entra 0.18s ease-out;
+  }
+}
+
+@keyframes editor-modal-fundo {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes editor-modal-entra {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

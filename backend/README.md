@@ -1,94 +1,80 @@
-# Backend
+# Backend — API do Portal do Patrimônio Cultural de Guarulhos
 
-API em Express que conversa com um banco MySQL. Serve dois tipos de rota: as
-públicas, usadas pelo site (catálogo de patrimônios e login), e as rotas de
-administração, usadas pelo painel admin do front para criar, editar e
-apagar usuários e patrimônios.
+API REST em Node.js 24 e Express 5, com validação Zod, autenticação Bearer de sessões renováveis, autorização por perfil (`ADMIN`/`EDITOR`), auditoria transacional, entrega segura de mídia e contrato OpenAPI. Persistência em PostgreSQL por Prisma 7.
 
-## Estrutura
+Este arquivo é um **índice**. Os procedimentos completos estão em [docs/README.md](docs/README.md) e nos guias por tema.
 
-```
-src/
-├── config/       Configuração da conexão com o MySQL (config/database.js)
-├── controllers/  Recebem a requisição HTTP, chamam o service certo e
-│                 devolvem a resposta. Não têm SQL nem regra de negócio.
-├── services/     Onde a lógica de verdade mora: as queries no banco, as
-│                 regras (por exemplo, "não deixe excluir o último admin").
-├── routes/       Declaram os endpoints e qual controller cada um chama.
-├── middlewares/  Coisas que rodam antes do controller, como o
-│                 exigirAdmin, que bloqueia rota de admin pra quem não é.
-├── utils/        Funções pequenas e reaproveitáveis, como os validadores
-│                 de formulário.
-├── app.js        Monta o Express: middlewares globais e as rotas.
-└── server.js     Sobe o servidor HTTP, esperando o MySQL responder antes.
-```
-
-Não tem pasta `models/` porque as queries são feitas direto com o pacote
-`mysql2`, sem ORM. Para um projeto desse tamanho isso mantém as coisas mais
-simples de entender; se o banco crescer bastante, vale reconsiderar.
-
-## Rotas
-
-### Públicas
-
-| Método | Rota                | Para que serve                                   |
-| ------ | -------------------- | ------------------------------------------------- |
-| GET    | `/health`             | Health check, usado pelo Docker Compose            |
-| GET    | `/patrimonios`        | Lista todos os patrimônios                         |
-| GET    | `/patrimonios/:id`    | Um patrimônio específico                           |
-| GET    | `/usuarios`           | Login: filtra por `?email=` e `?senha=`             |
-
-### Administrativas (exigem estar logado como admin)
-
-| Método | Rota                    | Para que serve            |
-| ------ | ------------------------ | -------------------------- |
-| GET    | `/admin/usuarios`         | Lista usuários (sem senha)  |
-| POST   | `/admin/usuarios`         | Cria um usuário              |
-| PUT    | `/admin/usuarios/:id`     | Edita um usuário             |
-| DELETE | `/admin/usuarios/:id`     | Apaga um usuário             |
-| POST   | `/admin/patrimonios`      | Cria um patrimônio           |
-| PUT    | `/admin/patrimonios/:id`  | Edita um patrimônio          |
-| DELETE | `/admin/patrimonios/:id`  | Apaga um patrimônio          |
-
-Não existe `GET /admin/patrimonios` de propósito: tanto o site público
-quanto o painel admin usam a mesma rota de leitura, `GET /patrimonios`, já
-que os dois estão lendo a mesma coisa.
-
-## Sobre a autenticação (leia antes de mexer em algo relacionado a login)
-
-Hoje o login é um mock, documentado com detalhes em
-`frontend/src/context/AuthContext.jsx`. Resumindo o que importa pro
-backend: o front manda dois headers em toda requisição, `x-user-email` e
-`x-user-perfil`, lidos da sessão salva no navegador. O middleware
-`exigirAdmin` (em `src/middlewares/authMiddleware.js`) confere se aquele
-e-mail corresponde a um usuário admin de verdade no banco antes de deixar
-a requisição passar.
-
-Isso não é segurança de verdade, porque qualquer pessoa com acesso ao
-DevTools consegue forjar esses headers. O motivo de ainda ser assim é que
-o projeto inteiro está numa fase de dados de teste. Antes de qualquer uso
-real, veja a seção "QUANDO O BACKEND REAL EXISTIR" no topo do
-AuthContext.jsx: ela descreve o caminho para trocar isso por sessão de
-verdade (cookie HttpOnly, senha com hash, e o middleware validando o
-cookie em vez de confiar em headers).
-
-## Rodando sem Docker
+## Execução rápida
 
 ```bash
 cd backend
-npm install
-cp .env.example .env
-# edite o .env se o seu MySQL não for o padrão (usuário root, senha "guarulhos")
-npm run dev
+npm ci
+npm run prisma:validate && npm run prisma:generate
+npm run prisma:status        # confirma destino e histórico de migrations
+npm run dev                  # http://localhost:3333/api
 ```
 
-Precisa de um MySQL rodando e com o schema criado. O jeito mais rápido de
-ter isso sem instalar nada é subir só o banco pelo Docker Compose, lá na
-raiz do projeto:
+- **Sem banco:** `MOCK_DATA=true npm start` — [Modo de demonstração](docs/DEMONSTRACAO.md) (contas e dados fictícios).
+- **Banco real:** exige `DATABASE_URL` autorizada, backup e conferência da trilha de migrations — [Banco de dados](docs/BANCO-DADOS.md) e [Desenvolvimento](../docs/DESENVOLVIMENTO.md). Em instalação existente **não** rode `migrate reset`, `db push` ou seeds para "fazer funcionar".
+- **Primeiro administrador:** `npm run admin:create` ([Desenvolvimento](../docs/DESENVOLVIMENTO.md#primeiro-administrador)).
 
-```bash
-docker compose up mysql
+## Documentação da API
+
+Com a API em execução: **Swagger UI** em `http://localhost:3333/api/docs` e especificação OpenAPI 3.0.3 em `GET /api/docs.json`. Essas rotas não consultam o banco. Para testar rotas protegidas, faça `POST /api/auth/login` na própria interface, copie `data.token`, clique em **Authorize** e informe o JWT (o Swagger envia `Authorization: Bearer <token>` somente nas operações protegidas; `persistAuthorization` está desligado). *Try it out* em `POST`/`PATCH` executa ações reais no banco configurado.
+
+`backend/src/docs/` contém a **implementação JavaScript do contrato OpenAPI** — não é documentação Markdown.
+
+## Estrutura
+
+```text
+backend/
+├── src/
+│   ├── routes/ controllers/ services/ schemas/ middlewares/ config/ utils/ errors/
+│   ├── docs/          # contrato OpenAPI (código)
+│   ├── app.js         # montagem do Express
+│   └── server.js      # inicialização
+├── prisma/            # schema, migrations (duas trilhas), seeds, importadores, dados de carga
+├── scripts/           # validadores, homologações isoladas, retenção, SQL de privilégios
+├── test/              # testes (inclui test/deferred/ com referências não executadas)
+├── reports/           # artefatos editoriais preservados (ver aviso abaixo)
+└── docs/              # guias por tema
 ```
 
-Isso já roda o `db/init.sql` (schema e dados de teste) na primeira vez que
-o volume do MySQL é criado.
+Visão de arquitetura: [docs/ARQUITETURA.md](../docs/ARQUITETURA.md).
+
+## Comandos principais
+
+| Comando | Finalidade |
+| --- | --- |
+| `npm run dev` / `npm start` | API com `nodemon` / API simples |
+| `npm run lint` · `npm test` | Lint e suíte completa (`scripts/run-suite.js`) |
+| `npm run test:mock` | Testes do modo de demonstração |
+| `npm run prisma:validate` · `prisma:generate` · `prisma:status` | Validar *schema*, gerar cliente, conferir migrations |
+| `npm run prisma:migrate:dev` · `prisma:migrate:deploy` | Criar/aplicar migrations (somente conforme [Banco de dados](docs/BANCO-DADOS.md)) |
+| `npm run admin:create` | Primeiro administrador (variáveis `ADMIN_*`) |
+| `npm run seed:inicial` · `seed:pesquisa` · `import:patrimonios` | Cargas com *dry-run* por padrão — [Curadoria](docs/CURADORIA.md) |
+| `npm run test:db:*` · `test:integration` · `test:uploads:e2e` · `test:postgres` · `test:visitacao:postgres` · `test:auth-seeds:postgres` | Validações em banco exclusivo — [Qualidade](../docs/QUALIDADE.md) |
+| `npm run dev:feedback` · `feedback:*` | Perfil local de Feedback — [Feedback](docs/FEEDBACK.md#desenvolvimento-local) |
+
+## Guias por tema
+
+| Tema | Guia |
+| --- | --- |
+| Autenticação, perfis e sessões | [AUTENTICACAO.md](docs/AUTENTICACAO.md) |
+| Segurança e limites administrativos | [SEGURANCA.md](docs/SEGURANCA.md) |
+| Auditoria e logs | [AUDITORIA.md](docs/AUDITORIA.md) |
+| Banco de dados e migrations | [BANCO-DADOS.md](docs/BANCO-DADOS.md) |
+| Importação, cargas e curadoria | [CURADORIA.md](docs/CURADORIA.md) |
+| Patrimônios (consulta, administração, regiões, visitação, raio) | [PATRIMONIOS.md](docs/PATRIMONIOS.md) |
+| Mídias e arquivos | [MIDIAS.md](docs/MIDIAS.md) |
+| Feedback | [FEEDBACK.md](docs/FEEDBACK.md) |
+| Métricas e Dashboard | [METRICAS.md](docs/METRICAS.md) |
+| Modo de demonstração | [DEMONSTRACAO.md](docs/DEMONSTRACAO.md) |
+
+## Preservação documental
+
+Scripts e testes dependem do caminho e do conteúdo destes arquivos:
+
+- `reports/D1B-auditoria-preliminar-D1C.md`, `reports/D1C-auditoria-editorial.md` e os artefatos `reports/D1C-*.json`, `organizacao-editorial-dry-run.json`, `patrimonios-*.json/.patch/.txt`, `novidades-import-dry-run.json` (lidos ou comparados por `gerar-curadoria-editorial.js`, `d1c.test.js` e `aplicar-organizacao-editorial.js`);
+- [`prisma/lineages/README.md`](prisma/lineages/README.md) e [`test/deferred/README.md`](test/deferred/README.md) (texto integral preservado);
+- `prisma/EDITORIAL-CURADO.md` e `prisma/SYNC_PATRIMONIOS.md` (ver [Curadoria](docs/CURADORIA.md)).

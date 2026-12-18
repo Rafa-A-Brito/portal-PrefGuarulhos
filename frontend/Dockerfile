@@ -1,10 +1,12 @@
 # ===== Stage 1: build =====
-FROM node:20-alpine AS build
+FROM node:24-alpine AS build
 
 WORKDIR /app
 
 COPY package*.json ./
-RUN npm ci
+RUN --mount=type=secret,id=build_ca \
+    if [ -f /run/secrets/build_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/build_ca; fi; \
+    npm ci
 
 COPY . .
 
@@ -12,8 +14,17 @@ COPY . .
 # "/api" funciona porque o nginx desta mesma imagem faz proxy de /api/ para
 # o container do backend (ver nginx.conf) — sem isso o browser não saberia
 # resolver o hostname interno "backend" do Docker.
+
 ARG VITE_API_BASE_URL=/api
 ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+ARG VITE_GOOGLE_MAPS_API_KEY=""
+ARG VITE_GOOGLE_MAPS_MAP_ID="DEMO_MAP_ID"
+ENV VITE_GOOGLE_MAPS_MAP_ID=$VITE_GOOGLE_MAPS_MAP_ID
+ARG VITE_GEOCODING_ATIVO="false"
+ENV VITE_GOOGLE_MAPS_API_KEY=$VITE_GOOGLE_MAPS_API_KEY
+ENV VITE_GEOCODING_ATIVO=$VITE_GEOCODING_ATIVO
+ARG VITE_FEEDBACK_ATIVO="false"
+ENV VITE_FEEDBACK_ATIVO=$VITE_FEEDBACK_ATIVO
 
 RUN npm run build
 

@@ -1,0 +1,12 @@
+/* Particularidades do formulário de região; o restante vem de EditorModal.css */
+.editor-modal .regiao-slug-fixo {
+  margin: 0;
+  padding: 10px 12px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 13px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px dashed #c3c8d2;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}

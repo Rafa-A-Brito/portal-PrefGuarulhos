@@ -1,26 +1,21 @@
-import * as patrimonioService from "../services/patrimonioService.js";
+import { patrimonio } from "../services/index.js";
+const {
+    createPatrimonio: createPatrimonioService,
+    getPatrimonioBySlug: getPatrimonioBySlugService,
+    listPatrimonios: listPatrimoniosService,
+} = patrimonio;
 
-export async function listar(req, res, next) {
-  try {
-    const patrimonios = await patrimonioService.listarPatrimonios();
-    res.json(patrimonios);
-  } catch (err) {
-    next(err);
-  }
+export async function listPatrimonios(req, res) {
+    const resultado = await listPatrimoniosService(req.validatedQuery);
+    res.json({ success: true, data: resultado });
 }
 
-export async function buscarPorId(req, res, next) {
-  try {
-    const patrimonio = await patrimonioService.buscarPatrimonioPorId(
-      req.params.id,
-    );
+export async function getPatrimonioBySlug(req, res) {
+    const patrimonio = await getPatrimonioBySlugService(req.validatedParams.slug);
+    res.json({ success: true, data: patrimonio });
+}
 
-    if (!patrimonio) {
-      return res.status(404).json({ erro: "Patrimônio não encontrado." });
-    }
-
-    res.json(patrimonio);
-  } catch (err) {
-    next(err);
-  }
+export async function createPatrimonio(req, res) {
+    const patrimonio = await createPatrimonioService(req.body, req.user.id);
+    res.status(201).json({ success: true, data: patrimonio });
 }

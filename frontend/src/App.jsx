@@ -12,11 +12,15 @@ import Patrimonios from "./pages/Patrimonios/Patrimonios";
 import ConhecaMais from "./pages/ConhecaMais/ConhecaMais";
 import PatrimonioDetalhe from "./pages/PatrimonioDetalhe/PatrimonioDetalhe";
 import Contato from "./pages/Contato/Contato";
+import Feedback from "./pages/Feedback/Feedback";
+import NaoEncontrada from "./pages/NaoEncontrada/NaoEncontrada";
+import SobreEquipe from "./pages/SobreEquipe/SobreEquipe";
 
 import { PatrimoniosProvider } from "./context/PatrimoniosContext";
 import { AuthProvider } from "./context/AuthContext";
 import { ErroModalProvider } from "./context/ErroModalContext";
 import { useAuth } from "./hooks/useAuth";
+import { useOrientacaoPagina } from "./hooks/useOrientacaoPagina";
 
 import RotaProtegida from "./features/admin/components/RotaProtegida";
 import AdminLayout from "./features/admin/components/AdminLayout";
@@ -24,7 +28,13 @@ import LoginAdmin from "./features/admin/pages/LoginAdmin";
 import AdminDashboard from "./features/admin/pages/AdminDashboard";
 import AdminUsuarios from "./features/admin/pages/AdminUsuarios";
 import AdminPatrimonios from "./features/admin/pages/AdminPatrimonios";
-import ConhecaMaisDetalhes from "./pages/ConheceMaisDetalhes/ConhecaMaisDetalhes";
+import AdminRegioes from "./features/admin/pages/AdminRegioes";
+import AdminExposicoes from "./features/admin/pages/AdminExposicoes";
+import AdminNovidades from "./features/admin/pages/AdminNovidades";
+import ConhecaMaisDetalhes from "./pages/ConhecaMaisDetalhes/ConhecaMaisDetalhes";
+import AdminSenha from "./features/admin/pages/AdminSenha";
+import AdminAuditoria from "./features/admin/pages/AdminAuditoria";
+import AdminFeedback from "./features/admin/pages/AdminFeedback";
 
 // Tempo mínimo de cada etapa da transição, só para a tela não "piscar" quando
 // a verificação termina rápido demais. O spinner NÃO depende de tempo fixo:
@@ -102,23 +112,30 @@ function AppRoutes() {
   const location = useLocation();
   const { carregando: verificandoSessao, autenticado, usuario } = useAuth();
 
-  // A transição aparece uma vez a cada vez que se navega para /admin. Em vez
-  // de ligar/desligar com um efeito (que deixaria o painel "piscar" por um
-  // quadro antes da transição), guardamos a chave da navegação que já foi
-  // concluída: location.key muda a cada navegação.
-  const [chaveConcluida, setChaveConcluida] = useState(null);
+  // A transição aparece uma vez por entrada no painel (login ou recarga em
+  // /admin). Antes ela dependia de location.key, que muda a cada navegação:
+  // clicar em "Dashboard" no menu lateral repetia a tela cheia de ~2 s toda vez.
+  const [transicaoVista, setTransicaoVista] = useState(false);
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [location.pathname]);
 
-  const concluirTransicao = useCallback(
-    () => setChaveConcluida(location.key),
-    [location.key],
-  );
+  useEffect(() => {
+    // Saiu (ou a sessão expirou): no próximo login a transição volta a aparecer.
+    if (!verificandoSessao && !autenticado) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setTransicaoVista(false);
+    }
+  }, [verificandoSessao, autenticado]);
 
-  const emTransicao =
-    location.pathname === "/admin" && chaveConcluida !== location.key;
+  const concluirTransicao = useCallback(() => setTransicaoVista(true), []);
+
+  const emTransicao = location.pathname === "/admin" && !transicaoVista;
+  useOrientacaoPagina(
+    (location.pathname.startsWith("/admin") && verificandoSessao) ||
+      (emTransicao && autenticado),
+  );
 
   // Sem sessão (e já verificado), não há o que "validar": deixa a
   // RotaProtegida mandar a pessoa para o login em vez de mostrar a transição.
@@ -161,7 +178,12 @@ function AppRoutes() {
                     path="/conheca-mais/detalhes"
                     element={<ConhecaMaisDetalhes />}
                   />
+
                   <Route path="/contato" element={<Contato />} />
+                  <Route path="/feedback" element={<Feedback />} />
+                  <Route path="/sobre-a-equipe" element={<SobreEquipe />} />
+
+                  <Route path="*" element={<NaoEncontrada />} />
                 </Routes>
               </div>
             </main>
@@ -172,19 +194,27 @@ function AppRoutes() {
       />
 
       {/* ===== Área administrativa =====
-         Por enquanto só existe o perfil "admin" com acesso a este painel
-         (o perfil "tecnico" já existe no banco, pensando num RBAC maior
-         mais pra frente, mas ainda não tem nenhuma tela liberada pra ele).
-         Todas as rotas dentro do RotaProtegida com permissoes={["admin"]}
-         só renderizam se a pessoa logada tiver esse perfil. */}
+         O backend tem dois perfis: ADMIN (tudo) e EDITOR (cria patrimônios
+         e edita apenas rascunhos; não publica, não arquiva e não cria
+         usuários). Aqui o guard só decide o que aparece na tela; quem
+         impede de verdade é o authorize() do backend. */}
 
       <Route path="/admin/login" element={<LoginAdmin />} />
 
-      <Route element={<RotaProtegida permissoes={["admin"]} />}>
+      <Route element={<RotaProtegida permissoes={["ADMIN", "EDITOR"]} />}>
         <Route element={<AdminLayout />}>
           <Route path="/admin" element={<AdminDashboard />} />
-          <Route path="/admin/usuarios" element={<AdminUsuarios />} />
           <Route path="/admin/patrimonios" element={<AdminPatrimonios />} />
+          <Route path="/admin/exposicoes" element={<AdminExposicoes />} />
+          <Route path="/admin/novidades" element={<AdminNovidades />} />
+          <Route path="/admin/senha" element={<AdminSenha />} />
+
+          <Route element={<RotaProtegida permissoes={["ADMIN"]} />}>
+            <Route path="/admin/auditoria" element={<AdminAuditoria />} />
+            <Route path="/admin/feedback" element={<AdminFeedback />} />
+            <Route path="/admin/regioes" element={<AdminRegioes />} />
+            <Route path="/admin/usuarios" element={<AdminUsuarios />} />
+          </Route>
         </Route>
       </Route>
     </Routes>

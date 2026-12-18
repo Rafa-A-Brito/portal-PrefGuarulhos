@@ -1,4 +1,7 @@
 import { Link } from "react-router-dom";
+import ParticipacaoMetricas from "../../features/metricas/ParticipacaoMetricas";
+import { feedbackAtivo } from "../../utils/feedbackPublico";
+import styles from "./Footer.module.css";
 import {
   MapPinIcon,
   PhoneIcon,
@@ -38,6 +41,14 @@ export default function Footer() {
           <Link to="/patrimonios">Patrimônios</Link>
           <Link to="/conheca-mais">Conheça mais</Link>
           <Link to="/contato">Contato</Link>
+          <Link to="/sobre-a-equipe" className={styles.destaque}>
+            Sobre a equipe
+          </Link>
+          {feedbackAtivo() && (
+            <Link to="/contato" className={styles.destaque}>
+              Avaliar o portal
+            </Link>
+          )}
         </div>
 
         <div className="footer-col">
@@ -57,7 +68,7 @@ export default function Footer() {
             href="https://www.guarulhos.sp.gov.br/"
             target="_blank"
             rel="noreferrer"
-            className="footer-external-link"
+            className={`footer-external-link ${styles.destaque}`}
           >
             <ArrowTopRightOnSquareIcon width={15} height={15} />
             Portal oficial da Prefeitura
@@ -65,6 +76,7 @@ export default function Footer() {
         </div>
       </div>
 
+      <ParticipacaoMetricas />
       <div className="footer-bottom">
         <p>
           © {new Date().getFullYear()} Patrimônio Cultural de Guarulhos. Projeto

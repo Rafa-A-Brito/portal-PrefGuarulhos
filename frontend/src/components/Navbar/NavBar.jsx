@@ -1,5 +1,8 @@
-import { useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
+import { useAuth } from "../../hooks/useAuth";
+import { PatrimoniosContext } from "../../context/patrimoniosContextInstance";
+import BuscaPatrimonios from "../BuscaPatrimonios/BuscaPatrimonios";
 import {
   Bars3Icon,
   XMarkIcon,
@@ -9,9 +12,26 @@ import {
 
 export default function Navbar() {
   const navigate = useNavigate();
+  const catalogo = useContext(PatrimoniosContext);
+  const { autenticado, carregando } = useAuth();
   const [menuAberto, setMenuAberto] = useState(false);
   const [buscaAberta, setBuscaAberta] = useState(false);
   const [termoBusca, setTermoBusca] = useState("");
+  const botaoBusca = useRef(null);
+  const devolverFoco = useRef(false);
+
+  useEffect(() => {
+    if (!buscaAberta && devolverFoco.current) {
+      devolverFoco.current = false;
+      botaoBusca.current?.focus();
+    }
+  }, [buscaAberta]);
+
+  const fecharBusca = () => {
+    devolverFoco.current = true;
+    setBuscaAberta(false);
+    setTermoBusca("");
+  };
 
   const linkClass = ({ isActive }) => (isActive ? "active" : "");
   const fechar = () => setMenuAberto(false);
@@ -29,8 +49,7 @@ export default function Navbar() {
         ? `/patrimonios?busca=${encodeURIComponent(termo)}`
         : "/patrimonios",
     );
-    setBuscaAberta(false);
-    setTermoBusca("");
+    fecharBusca();
   };
 
   const itensNav = (
@@ -75,21 +94,25 @@ export default function Navbar() {
         {buscaAberta ? (
           <form className="navbar-busca" onSubmit={buscar}>
             <MagnifyingGlassIcon width={16} height={16} />
-            <input
-              type="text"
+            <BuscaPatrimonios
+              itens={catalogo?.patrimonios ?? []}
+              carregando={catalogo?.carregando}
+              erro={catalogo?.erro}
+              aria-label="Buscar patrimônios pelo menu"
               autoFocus
               placeholder="Buscar patrimônios..."
               value={termoBusca}
-              onChange={(e) => setTermoBusca(e.target.value)}
+              onChange={setTermoBusca}
+              onSelecionar={(item) => {
+                navigate(`/patrimonios/${item.id}`);
+                fecharBusca();
+              }}
             />
             <button
               type="button"
               className="navbar-busca-fechar"
               aria-label="Fechar busca"
-              onClick={() => {
-                setBuscaAberta(false);
-                setTermoBusca("");
-              }}
+              onClick={fecharBusca}
             >
               <XMarkIcon width={15} height={15} />
             </button>
@@ -98,6 +121,7 @@ export default function Navbar() {
           <button
             type="button"
             className="navbar-search-btn"
+            ref={botaoBusca}
             aria-label="Buscar"
             onClick={() => setBuscaAberta(true)}
           >
@@ -108,7 +132,7 @@ export default function Navbar() {
         {/* Acesso administrativo — só a "porta de entrada" visual.
             A segurança de verdade está em RotaProtegida + backend. */}
         <Link
-          to="/admin/login"
+          to={!carregando && autenticado ? "/admin" : "/admin/login"}
           className="navbar-search-btn"
           aria-label="Área administrativa"
           title="Área administrativa"
